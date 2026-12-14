@@ -1,0 +1,15 @@
+{
+  "name": "alkaar-life-os",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Alkaar — Your Personal Life OS",
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c cyan,magenta \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "mobile": "npm --prefix mobile start",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix server start"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

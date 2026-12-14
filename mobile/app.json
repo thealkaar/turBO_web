@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Alkaar",
+    "slug": "alkaar-life-os",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.alkaar.lifeos"
+    },
+    "android": {
+      "package": "com.alkaar.lifeos",
+      "adaptiveIcon": {
+        "backgroundColor": "#111110"
+      }
+    }
+  }
+}

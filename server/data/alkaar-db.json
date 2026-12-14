@@ -1,0 +1,337 @@
+{
+  "profile": {
+    "name": "Alok",
+    "spaceName": "Alkaar",
+    "tagline": "Your private digital universe.",
+    "vaultPinHash": "fb13886506e72e12bb6a39a877f3c16d:5f05ca93279d1d6c03160a31a8e44bb0371875863e96cb35465cde3ec5045869"
+  },
+  "tasks": [
+    {
+      "id": "e074952a-8e75-47bd-8064-bd8dcaf25399",
+      "title": "Push Alkaar Personal OS initial prototype",
+      "notes": "Test Quick Capture and Global Search.",
+      "due_date": "2026-12-04",
+      "priority": "medium",
+      "completed": true,
+      "completed_at": "2026-12-04T13:43:21.445Z",
+      "created_at": "2026-12-02T13:43:21.445Z"
+    },
+    {
+      "id": "da844c21-e8c5-495f-a928-1cf41fde80df",
+      "title": "Read 20 pages before sleep",
+      "notes": "",
+      "due_date": "2026-12-04",
+      "priority": "low",
+      "completed": true,
+      "completed_at": "2026-12-04T14:10:22.691Z",
+      "created_at": "2026-12-04T13:43:21.445Z"
+    }
+  ],
+  "habits": [
+    {
+      "id": "30de2812-5c35-4ccc-80a6-58013789fb11",
+      "title": "Morning hydration & sunlight",
+      "routine": "morning",
+      "target_days_per_week": 7
+    },
+    {
+      "id": "2c0a454c-73f7-44c2-add1-4414c8141536",
+      "title": "Deep work block (90 mins)",
+      "routine": "morning",
+      "target_days_per_week": 6
+    },
+    {
+      "id": "5af24760-0516-4ae0-9217-a10c8981421a",
+      "title": "Read or write 15 mins",
+      "routine": "night",
+      "target_days_per_week": 7
+    },
+    {
+      "id": "1f5eb0be-c5f0-4021-9929-4931284fb9ff",
+      "title": "No screens 30 mins before bed",
+      "routine": "night",
+      "target_days_per_week": 5
+    }
+  ],
+  "habit_logs": [
+    {
+      "habit_id": "30de2812-5c35-4ccc-80a6-58013789fb11",
+      "log_date": "2026-12-02",
+      "completed": true
+    },
+    {
+      "habit_id": "30de2812-5c35-4ccc-80a6-58013789fb11",
+      "log_date": "2026-12-03",
+      "completed": true
+    },
+    {
+      "habit_id": "30de2812-5c35-4ccc-80a6-58013789fb11",
+      "log_date": "2026-12-04",
+      "completed": true
+    },
+    {
+      "habit_id": "2c0a454c-73f7-44c2-add1-4414c8141536",
+      "log_date": "2026-12-03",
+      "completed": true
+    },
+    {
+      "habit_id": "5af24760-0516-4ae0-9217-a10c8981421a",
+      "log_date": "2026-12-02",
+      "completed": true
+    },
+    {
+      "habit_id": "5af24760-0516-4ae0-9217-a10c8981421a",
+      "log_date": "2026-12-03",
+      "completed": true
+    }
+  ],
+  "entries": [
+    {
+      "id": "63d148d6-ab58-4d2c-8e0e-241a09add81d",
+      "module": "words",
+      "subtype": "favourite_line",
+      "title": "Koi mile ya na mile",
+      "body": "zindagi me kuch mile ya na mile \npar kisi ka mila hua na mile",
+      "mood": "sad",
+      "tags": [],
+      "is_private": false,
+      "encrypted_payload": null,
+      "metadata": {},
+      "occurred_at": "2026-12-04T14:11:54.031Z",
+      "created_at": "2026-12-04T14:11:54.031Z",
+      "updated_at": "2026-12-04T14:11:54.031Z"
+    },
+    {
+      "id": "a1a343ea-074a-410b-84e8-25d9c9a6c350",
+      "module": "entertainment",
+      "subtype": "movie",
+      "title": "Jailor 2",
+      "body": "i will see it after exam",
+      "mood": null,
+      "tags": [],
+      "is_private": false,
+      "encrypted_payload": null,
+      "metadata": {
+        "rating": 5
+      },
+      "occurred_at": "2026-12-04T14:09:18.028Z",
+      "created_at": "2026-12-04T14:09:18.028Z",
+      "updated_at": "2026-12-04T14:09:18.028Z"
+    },
+    {
+      "id": "4283f126-09c7-4f9c-a9c8-3db7ff1874ab",
+      "module": "words",
+      "subtype": "shayari",
+      "title": "Khamoshi aur Waqt",
+      "body": "Waqt ke shor mein bhi ek sukoon sa rehta hai,\nJab dil apne hi khayalon se guftagu karta hai.\nHar safar ka matlab manzil nahi hoti,\nKuch raste khud se milne ke liye hote hain.",
+      "mood": "reflective",
+      "tags": [
+        "shayari",
+        "sukoon",
+        "life"
+      ],
+      "is_private": false,
+      "encrypted_payload": null,
+      "metadata": {
+        "language": "Hindustani"
+      },
+      "occurred_at": "2026-12-03T13:43:21.445Z",
+      "created_at": "2026-12-03T13:43:21.445Z",
+      "updated_at": "2026-12-03T13:43:21.445Z"
+    },
+    {
+      "id": "7cde795f-73c6-4be2-b578-f9832d68c96b",
+      "module": "words",
+      "subtype": "quote",
+      "title": "On building a personal space",
+      "body": "Build a room in your mind—and on your screen—that feels calm the moment you step inside.",
+      "mood": "inspired",
+      "tags": [
+        "design",
+        "philosophy"
+      ],
+      "is_private": false,
+      "encrypted_payload": null,
+      "metadata": {
+        "author": "Personal Note"
+      },
+      "occurred_at": "2026-12-01T13:43:21.445Z",
+      "created_at": "2026-12-01T13:43:21.445Z",
+      "updated_at": "2026-12-01T13:43:21.445Z"
+    },
+    {
+      "id": "115bda7f-1263-4aaf-8951-0937120bee67",
+      "module": "journal",
+      "subtype": "daily",
+      "title": "Starting my own Life OS",
+      "body": "Decided to stop scattering my life across ten different apps. Tasks, shayaris, movies, goals, and memories belong in one quiet, private home.",
+      "mood": "focused",
+      "tags": [
+        "alkaar",
+        "milestone"
+      ],
+      "is_private": false,
+      "encrypted_payload": null,
+      "metadata": {},
+      "occurred_at": "2026-12-04T13:43:21.445Z",
+      "created_at": "2026-12-04T13:43:21.445Z",
+      "updated_at": "2026-12-04T13:43:21.445Z"
+    },
+    {
+      "id": "6dbcf810-a18b-437b-9830-ea2e1809a0a0",
+      "module": "journal",
+      "subtype": "lesson",
+      "title": "Consistency beats intensity",
+      "body": "Looking back at last year, the projects I actually finished were never the ones I rushed in one weekend—they were the ones I touched for 30 minutes every day.",
+      "mood": "calm",
+      "tags": [
+        "reflection",
+        "growth"
+      ],
+      "is_private": false,
+      "encrypted_payload": null,
+      "metadata": {},
+      "occurred_at": "2025-12-04T13:43:21.445Z",
+      "created_at": "2025-12-04T13:43:21.445Z",
+      "updated_at": "2025-12-04T13:43:21.445Z"
+    },
+    {
+      "id": "60c16afa-d7c2-45a9-b608-deb01ea18ad2",
+      "module": "goals",
+      "subtype": "career",
+      "title": "Build & ship Alkaar Personal OS",
+      "body": "Create a fast, encrypted, offline-capable personal OS with React, Node, PostgreSQL, and a Personal AI memory assistant.",
+      "mood": "ambitious",
+      "tags": [
+        "coding",
+        "cse-project"
+      ],
+      "is_private": false,
+      "encrypted_payload": null,
+      "metadata": {
+        "horizon": "short-term",
+        "progress": 46,
+        "status": "in_progress",
+        "targetDate": "2027-02-02"
+      },
+      "occurred_at": "2026-11-29T13:43:21.445Z",
+      "created_at": "2026-11-29T13:43:21.445Z",
+      "updated_at": "2026-12-04T14:07:09.786Z"
+    },
+    {
+      "id": "9353df74-771e-4539-9c84-355dcdf3ae4f",
+      "module": "goals",
+      "subtype": "bucket_list",
+      "title": "Solo mountain trip with a camera & notebook",
+      "body": "Spend a week somewhere quiet with zero deadlines—just morning walks, reading, and writing.",
+      "mood": "dreamy",
+      "tags": [
+        "travel",
+        "bucket-list"
+      ],
+      "is_private": false,
+      "encrypted_payload": null,
+      "metadata": {
+        "horizon": "long-term",
+        "progress": 15,
+        "status": "planned",
+        "targetDate": "2027-08-01"
+      },
+      "occurred_at": "2026-11-20T13:43:21.445Z",
+      "created_at": "2026-11-20T13:43:21.445Z",
+      "updated_at": "2026-11-20T13:43:21.445Z"
+    },
+    {
+      "id": "e49dfaa6-8cf2-4c18-969a-166d64a52617",
+      "module": "entertainment",
+      "subtype": "movie",
+      "title": "Tamasha (2015)",
+      "body": "A reminder that the story you tell yourself matters more than the script people hand you.",
+      "mood": "nostalgic",
+      "tags": [
+        "cinema",
+        "favorite"
+      ],
+      "is_private": false,
+      "encrypted_payload": null,
+      "metadata": {
+        "mediaType": "movie",
+        "status": "watched",
+        "rating": 5,
+        "creator": "Imtiaz Ali"
+      },
+      "occurred_at": "2026-11-24T13:43:21.445Z",
+      "created_at": "2026-11-24T13:43:21.445Z",
+      "updated_at": "2026-11-24T13:43:21.445Z"
+    },
+    {
+      "id": "49acada1-b4e9-4df8-834a-fb2bae27b899",
+      "module": "entertainment",
+      "subtype": "song",
+      "title": "Kun Faya Kun — A.R. Rahman",
+      "body": "Late-night coding and quiet rain soundtrack.",
+      "mood": "peaceful",
+      "tags": [
+        "music",
+        "playlist"
+      ],
+      "is_private": false,
+      "encrypted_payload": null,
+      "metadata": {
+        "mediaType": "song",
+        "status": "favorite",
+        "rating": 5,
+        "creator": "A.R. Rahman"
+      },
+      "occurred_at": "2026-11-27T13:43:21.445Z",
+      "created_at": "2026-11-27T13:43:21.445Z",
+      "updated_at": "2026-11-27T13:43:21.445Z"
+    },
+    {
+      "id": "2a6c3ec4-e12e-4400-be4d-229ad061994b",
+      "module": "vault",
+      "subtype": "idea",
+      "title": "Local-first semantic search with pgvector",
+      "body": "Store embeddings for every journal entry and shayari so I can ask natural questions like \"What was I thinking about in November?\"",
+      "mood": "curious",
+      "tags": [
+        "ai",
+        "postgres",
+        "idea"
+      ],
+      "is_private": false,
+      "encrypted_payload": null,
+      "metadata": {
+        "url": "https://github.com/pgvector/pgvector"
+      },
+      "occurred_at": "2026-12-02T13:43:21.445Z",
+      "created_at": "2026-12-02T13:43:21.445Z",
+      "updated_at": "2026-12-02T13:43:21.445Z"
+    },
+    {
+      "id": "cf32f8ac-e721-4d94-8e0f-459a6ffeae31",
+      "module": "memories",
+      "subtype": "milestone",
+      "title": "Late-night chai after finishing semester exams",
+      "body": "Everyone was exhausted, laughing over nothing at 2 AM. One of those ordinary nights that becomes a core memory.",
+      "mood": "grateful",
+      "tags": [
+        "friends",
+        "college",
+        "memory"
+      ],
+      "is_private": false,
+      "encrypted_payload": null,
+      "metadata": {
+        "location": "Campus Tapri",
+        "people": [
+          "Aarav",
+          "Riya"
+        ]
+      },
+      "occurred_at": "2024-12-04T13:43:21.445Z",
+      "created_at": "2024-12-04T13:43:21.445Z",
+      "updated_at": "2024-12-04T13:43:21.445Z"
+    }
+  ]
+}
