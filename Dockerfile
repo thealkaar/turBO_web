@@ -21,24 +21,21 @@ WORKDIR /app
 # Install dumb-init for proper signal handling
 RUN apk add --no-cache dumb-init
 
-# Create non-root user
-RUN addgroup -g 1000 -S alkaar && adduser -u 1000 -S alkaar -G alkaar
-
 # Copy server
-COPY --from=server-builder --chown=alkaar:alkaar /app/server ./server
+COPY --from=server-builder --chown=node:node /app/server ./server
 
-# Copy built client to server's public directory (or serve separately)
-COPY --from=client-builder --chown=alkaar:alkaar /app/client/dist ./client/dist
+# Copy built client to the path served by the API
+COPY --from=client-builder --chown=node:node /app/client/dist ./client/dist
 
 # Create data directory
-RUN mkdir -p /app/data && chown -R alkaar:alkaar /app/data
+RUN mkdir -p /app/server/data && chown -R node:node /app/server/data
 
-USER alkaar
+USER node
 
-EXPOSE 4000
+EXPOSE 10000
 
 ENV NODE_ENV=production
-ENV PORT=4000
+ENV PORT=10000
 
 # Use dumb-init to handle signals properly
 ENTRYPOINT ["dumb-init", "--"]

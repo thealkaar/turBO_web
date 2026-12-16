@@ -8,19 +8,7 @@ This option avoids a VPS and a paid domain. Render hosts the web app and API; Ne
 
 1. Push the deployment code to GitHub. Stage files selectively: do not commit `.env` or `server/data/alkaar-db.json`, which can contain secrets or local app data. The environment files are ignored; the JSON database is tracked, so Git ignore rules alone will not hide its local edits.
 2. Create a Neon project and copy its PostgreSQL connection string. Keep the connection string private.
-3. In Render, create a **Web Service** from the repository. Use the repository root as the root directory and set:
-
-   **Build command**
-   ```bash
-   npm ci --prefix server && npm ci --prefix client && npm run build --prefix client
-   ```
-
-   **Start command**
-   ```bash
-   npm start --prefix server
-   ```
-
-   Select the free instance plan and Node.js 20.
+3. In Render, create a **Web Service** from the repository. Select the **Docker** runtime, use the repository root, and set the Dockerfile path to `./Dockerfile`. Select the free instance plan. Leave the Docker command blank so Render uses the image's `CMD`.
 4. Add these environment variables in Render:
    - `DATABASE_URL`: the Neon connection string
    - `AUTH_SECRET`: a unique secret generated locally, for example with `openssl rand -base64 48`
