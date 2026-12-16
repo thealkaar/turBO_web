@@ -61,12 +61,20 @@ Available settings:
 
 ```dotenv
 PORT=4000
+<<<<<<< HEAD
 DATABASE_URL=postgresql://alkaar:alkaar_dev_password@localhost:5432/alkaar
+=======
+DATABASE_URL=postgresql://turBO:turBO_dev_password@localhost:5432/turBO
+>>>>>>> fc0ad450110c0b3d2675fea930c028a15648be41
 AUTH_SECRET=turBO-local-dev-secret-change-me
 AI_API_KEY=
 ```
 
+<<<<<<< HEAD
 `PORT` defaults to `4000`. `DATABASE_URL` is optional for local development; when configured, the API uses PostgreSQL. Local JSON is used only as a development fallback. Production requires a working `DATABASE_URL`.
+=======
+`PORT` defaults to `4000`. `DATABASE_URL` is optional. The API currently falls back to `server/data/turBO-db.json` whenever PostgreSQL is not configured or unreachable. The PostgreSQL schema is prepared for future integration, but it is not yet the active entry store.
+>>>>>>> fc0ad450110c0b3d2675fea930c028a15648be41
 
 ## Running the Web App
 
@@ -97,10 +105,13 @@ After starting the API:
 npm run mobile
 ```
 
+<<<<<<< HEAD
 For Expo Go, scan the QR code while your phone and computer are on the same Wi-Fi network. In the mobile app's server settings, use your computer's LAN IP and API port, for example `http://192.168.1.20:4000`. The Android emulator uses `http://10.0.2.2:4000`; that address does not work on a physical phone.
 
 The Android home-screen widget uses custom native code and is not available in Expo Go. Use a development build (`npx expo run:android`) to test the widget.
 
+=======
+>>>>>>> fc0ad450110c0b3d2675fea930c028a15648be41
 The server URL can be changed from the in-app server settings.
 
 - Android emulator default: `http://10.0.2.2:4000`
@@ -120,7 +131,11 @@ docker compose up -d postgres
 Docker initializes `server/db/schema.sql`. Then set this value in `server/.env`:
 
 ```dotenv
+<<<<<<< HEAD
 DATABASE_URL=postgresql://alkaar:alkaar_dev_password@localhost:5432/alkaar
+=======
+DATABASE_URL=postgresql://turBO:turBO_dev_password@localhost:5432/turBO
+>>>>>>> fc0ad450110c0b3d2675fea930c028a15648be41
 ```
 
 Restart the server after changing the environment file.
@@ -142,7 +157,11 @@ docker compose down -v
 By default, application data is stored in:
 
 ```text
+<<<<<<< HEAD
 server/data/alkaar-db.json
+=======
+server/data/turBO-db.json
+>>>>>>> fc0ad450110c0b3d2675fea930c028a15648be41
 ```
 
 Private entries can be protected with a Vault PIN. The server:
@@ -182,9 +201,21 @@ Use **Privacy & Backup** in the web app to set the PIN or download `/api/export`
 
 ## Production Notes
 
+<<<<<<< HEAD
 The production Docker image serves the built web app and API together and requires PostgreSQL. Before deploying publicly:
 
 - Set a unique `AUTH_SECRET` of at least 32 characters and never commit it
 - Configure a persistent PostgreSQL database; production does not fall back to local JSON
 - Serve the app over HTTPS
 - Back up PostgreSQL regularly
+=======
+This repository is configured for local development. Before deploying publicly:
+
+- Replace `AUTH_SECRET` and never commit real secrets
+- Add authentication and authorization to API routes
+- Use an externally managed PostgreSQL database
+- Run the web build behind a reverse proxy or static host
+- Restrict CORS to trusted origins
+- Back up `server/data/turBO-db.json` or migrate to PostgreSQL
+- Use HTTPS for the API and PWA
+>>>>>>> fc0ad450110c0b3d2675fea930c028a15648be41
