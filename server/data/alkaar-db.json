@@ -3,9 +3,20 @@
     "name": "Alok",
     "spaceName": "Alkaar",
     "tagline": "Your private digital universe.",
-    "vaultPinHash": "fb13886506e72e12bb6a39a877f3c16d:5f05ca93279d1d6c03160a31a8e44bb0371875863e96cb35465cde3ec5045869"
+    "vaultPinHash": "1b6411088d700c5b1f6eac60689c090f:802a6eb375879878ed9dac254cea587642aefe9fb9bd04021957c70479c13b86",
+    "passcodeHash": "f6eb4c398f7e3168e7a5cc52207d53a5:bada8d54d83e0a408774a490b871f77c9eb30ea52fb702d112efd3644c739ebc"
   },
   "tasks": [
+    {
+      "id": "144bd138-7db8-4c3c-9949-ef00b653a9a9",
+      "title": "Morning meditation",
+      "notes": "",
+      "due_date": "2026-12-15",
+      "priority": "medium",
+      "completed": true,
+      "completed_at": "2026-12-16T11:02:15.489Z",
+      "created_at": "2026-12-15T19:06:27.862Z"
+    },
     {
       "id": "e074952a-8e75-47bd-8064-bd8dcaf25399",
       "title": "Push Alkaar Personal OS initial prototype",
@@ -83,9 +94,44 @@
       "habit_id": "5af24760-0516-4ae0-9217-a10c8981421a",
       "log_date": "2026-12-03",
       "completed": true
+    },
+    {
+      "habit_id": "30de2812-5c35-4ccc-80a6-58013789fb11",
+      "log_date": "2026-12-16",
+      "completed": true
+    },
+    {
+      "habit_id": "2c0a454c-73f7-44c2-add1-4414c8141536",
+      "log_date": "2026-12-16",
+      "completed": true
+    },
+    {
+      "habit_id": "5af24760-0516-4ae0-9217-a10c8981421a",
+      "log_date": "2026-12-16",
+      "completed": true
+    },
+    {
+      "habit_id": "1f5eb0be-c5f0-4021-9929-4931284fb9ff",
+      "log_date": "2026-12-16",
+      "completed": true
     }
   ],
   "entries": [
+    {
+      "id": "30f1f44d-e90a-4b30-9690-624bbdd5a241",
+      "module": "words",
+      "subtype": "shayari",
+      "title": "Chaand",
+      "body": "Kaash aisa din hamari zindagi me bhi aaye\nEk chaand asmaan me ho \nEk mere paas aake baith jaye",
+      "mood": "Romantic",
+      "tags": [],
+      "is_private": false,
+      "encrypted_payload": null,
+      "metadata": {},
+      "occurred_at": "2026-12-16T11:02:04.505Z",
+      "created_at": "2026-12-16T11:02:04.505Z",
+      "updated_at": "2026-12-16T11:02:04.505Z"
+    },
     {
       "id": "63d148d6-ab58-4d2c-8e0e-241a09add81d",
       "module": "words",
@@ -210,13 +256,13 @@
       "encrypted_payload": null,
       "metadata": {
         "horizon": "short-term",
-        "progress": 46,
+        "progress": 54,
         "status": "in_progress",
         "targetDate": "2027-02-02"
       },
       "occurred_at": "2026-11-29T13:43:21.445Z",
       "created_at": "2026-11-29T13:43:21.445Z",
-      "updated_at": "2026-12-04T14:07:09.786Z"
+      "updated_at": "2026-12-15T19:03:59.458Z"
     },
     {
       "id": "9353df74-771e-4539-9c84-355dcdf3ae4f",
@@ -233,13 +279,13 @@
       "encrypted_payload": null,
       "metadata": {
         "horizon": "long-term",
-        "progress": 15,
+        "progress": 19,
         "status": "planned",
         "targetDate": "2027-08-01"
       },
       "occurred_at": "2026-11-20T13:43:21.445Z",
       "created_at": "2026-11-20T13:43:21.445Z",
-      "updated_at": "2026-11-20T13:43:21.445Z"
+      "updated_at": "2026-12-15T19:02:01.728Z"
     },
     {
       "id": "e49dfaa6-8cf2-4c18-969a-166d64a52617",

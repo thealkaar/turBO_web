@@ -1,0 +1,56 @@
+package com.alkaar.lifeos.widget
+
+import android.app.Activity
+import android.appwidget.AppWidgetManager
+import android.content.Context
+import android.content.Intent
+import android.content.SharedPreferences
+import android.os.Bundle
+import android.widget.Button
+import android.widget.EditText
+import android.widget.Toast
+import com.alkaar.lifeos.R
+
+class AlkaarWidgetConfigureActivity : Activity() {
+
+    private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val intent = intent
+        val extras = intent.extras
+        if (extras != null) {
+            appWidgetId = extras.getInt(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        }
+
+        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+            finish()
+            return
+        }
+
+        setContentView(R.layout.alkaar_widget_configure)
+
+        val serverUrlEdit = findViewById<EditText>(R.id.configure_server_url)
+        val saveButton = findViewById<Button>(R.id.configure_save_btn)
+
+        val prefs = getSharedPreferences(AlkaarWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE)
+        serverUrlEdit.setText(prefs.getString("server_url", "http://10.0.2.2:4000"))
+
+        saveButton.setOnClickListener {
+            val serverUrl = serverUrlEdit.text.toString().trim()
+            if (serverUrl.isNotEmpty()) {
+                prefs.edit().putString("server_url", serverUrl).apply()
+                
+                val resultValue = Intent()
+                resultValue.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                setResult(Activity.RESULT_OK, resultValue)
+                
+                Toast.makeText(this, "Widget configured", Toast.LENGTH_SHORT).show()
+                finish()
+            } else {
+                Toast.makeText(this, "Please enter server URL", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+}

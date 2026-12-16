@@ -1,0 +1,29 @@
+# Alkaar Life OS - Caddy Reverse Proxy Configuration
+# Provides automatic HTTPS via Let's Encrypt
+# Usage: 
+#   1. Set DOMAIN and EMAIL environment variables
+#   2. Run: caddy run --config Caddyfile --adapter caddyfile
+
+{
+    email {$EMAIL}
+    admin off
+}
+
+{$DOMAIN} {
+    # Security headers
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()"
+        -Server
+    }
+
+    reverse_proxy api:4000
+}
+
+# Optional: Redirect www to non-www
+www.{$DOMAIN} {
+    redir https://{$DOMAIN}{uri} permanent
+}

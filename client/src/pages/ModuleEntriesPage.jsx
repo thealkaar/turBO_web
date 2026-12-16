@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Plus, Lock } from 'lucide-react';
 import { api } from '../api';
 import { EntryCard } from '../components/EntryCard';
@@ -59,17 +59,17 @@ export function ModuleEntriesPage({ module }) {
   const [vaultPin, setVaultPin] = useState('');
   const [error, setError] = useState('');
 
-  async function load() {
+  const load = useCallback(async () => {
     const data = await api.listEntries(module);
     setEntries(data);
-  }
+  }, [module]);
 
   useEffect(() => {
     setSubtype(cfg.subtypes[0]);
     setFilterSubtype('all');
     setShowForm(false);
     load();
-  }, [module]);
+  }, [module, cfg.subtypes, load]);
 
   async function handleCreate(e) {
     e.preventDefault();

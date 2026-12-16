@@ -1,15 +1,35 @@
+const TOKEN_KEY = 'alkaar_token';
+
+function getToken() {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+function setToken(token) {
+  localStorage.setItem(TOKEN_KEY, token);
+}
+
+function clearToken() {
+  localStorage.removeItem(TOKEN_KEY);
+}
+
 async function request(path, options = {}) {
-  const res = await fetch(path, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-    ...options,
-  });
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(path, { headers, ...options });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  if (!res.ok) {
+    if (res.status === 401) clearToken();
+    throw new Error(data.error || `Request failed (${res.status})`);
+  }
   return data;
 }
 
 export const api = {
   health: () => request('/api/health'),
+  login: (passcode) => request('/api/auth/login', { method: 'POST', body: JSON.stringify({ passcode }) }),
+  setup: (data) => request('/api/auth/setup', { method: 'POST', body: JSON.stringify(data) }),
+  me: () => request('/api/auth/me'),
   profile: () => request('/api/profile'),
   dashboard: () => request('/api/dashboard'),
   listEntries: (module) => request(`/api/entries${module ? `?module=${encodeURIComponent(module)}` : ''}`),
@@ -30,4 +50,10 @@ export const api = {
   onThisDay: () => request('/api/on-this-day'),
   askAi: (question) => request('/api/ai/ask', { method: 'POST', body: JSON.stringify({ question }) }),
   setupVaultPin: (pin) => request('/api/vault-lock/setup', { method: 'POST', body: JSON.stringify({ pin }) }),
+  verifyVaultPin: (pin) => request('/api/vault-lock/verify', { method: 'POST', body: JSON.stringify({ pin }) }),
+  exportAll: () => request('/api/export'),
+  getToken,
+  setToken,
+  clearToken,
+  isAuthenticated: () => !!getToken(),
 };

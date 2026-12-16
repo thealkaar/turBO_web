@@ -18,6 +18,7 @@ import {
   Moon,
   Menu,
   X,
+  Lock,
 } from 'lucide-react';
 import { api } from './api';
 import { DashboardPage } from './pages/DashboardPage';
@@ -45,7 +46,141 @@ const SPECIAL_VIEWS = [
   { id: 'privacy', label: 'Privacy & Backup', icon: Shield },
 ];
 
+function LoginScreen({ onLogin, onSetup }) {
+  const [mode, setMode] = useState('login');
+  const [passcode, setPasscode] = useState('');
+  const [name, setName] = useState('Alok');
+  const [spaceName, setSpaceName] = useState('Alkaar');
+  const [tagline, setTagline] = useState('Your private digital universe.');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      if (mode === 'login') {
+        await onLogin(passcode);
+      } else {
+        await onSetup({ passcode, name, spaceName, tagline });
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen items-center justify-center p-4">
+      <div className="w-full max-w-md rounded-2xl border p-8" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}>
+        <div className="text-center mb-8">
+          <div className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--accent)' }}>Alkaar</div>
+          <div className="text-sm mt-1" style={{ color: 'var(--muted)' }}>Ek Sachha Saathi</div>
+        </div>
+
+        {mode === 'login' ? (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted)' }}>Passcode</label>
+              <input
+                type="password"
+                value={passcode}
+                onChange={(e) => setPasscode(e.target.value)}
+                placeholder="Enter your passcode"
+                className="w-full rounded-xl border bg-transparent px-3.5 py-2.5 text-sm outline-none focus:border-amber-500"
+                style={{ borderColor: 'var(--border)' }}
+                autoFocus
+                required
+              />
+            </div>
+            {error && <p className="text-xs text-red-400 text-center">{error}</p>}
+            <button
+              type="submit"
+              disabled={loading || !passcode.trim()}
+              className="w-full rounded-xl px-4 py-2.5 text-sm font-semibold text-black transition hover:opacity-90 disabled:opacity-50"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              {loading ? 'Unlocking...' : 'Unlock Alkaar'}
+            </button>
+            <p className="text-xs text-center" style={{ color: 'var(--muted)' }}>
+              First time? <button type="button" onClick={() => { setMode('setup'); setError(''); }} className="underline hover:text-amber-400">Set up your space</button>
+            </p>
+          </form>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted)' }}>Your Name</label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Alok"
+                className="w-full rounded-xl border bg-transparent px-3.5 py-2.5 text-sm outline-none focus:border-amber-500"
+                style={{ borderColor: 'var(--border)' }}
+                autoFocus
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted)' }}>Space Name</label>
+              <input
+                type="text"
+                value={spaceName}
+                onChange={(e) => setSpaceName(e.target.value)}
+                placeholder="Alkaar"
+                className="w-full rounded-xl border bg-transparent px-3.5 py-2.5 text-sm outline-none focus:border-amber-500"
+                style={{ borderColor: 'var(--border)' }}
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted)' }}>Tagline</label>
+              <input
+                type="text"
+                value={tagline}
+                onChange={(e) => setTagline(e.target.value)}
+                placeholder="Your private digital universe."
+                className="w-full rounded-xl border bg-transparent px-3.5 py-2.5 text-sm outline-none focus:border-amber-500"
+                style={{ borderColor: 'var(--border)' }}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted)' }}>Passcode (min 4 chars)</label>
+              <input
+                type="password"
+                value={passcode}
+                onChange={(e) => setPasscode(e.target.value)}
+                placeholder="Create a passcode"
+                className="w-full rounded-xl border bg-transparent px-3.5 py-2.5 text-sm outline-none focus:border-amber-500"
+                style={{ borderColor: 'var(--border)' }}
+                minLength={4}
+                required
+              />
+            </div>
+            {error && <p className="text-xs text-red-400 text-center">{error}</p>}
+            <button
+              type="submit"
+              disabled={loading || !passcode.trim() || passcode.length < 4 || !name.trim() || !spaceName.trim()}
+              className="w-full rounded-xl px-4 py-2.5 text-sm font-semibold text-black transition hover:opacity-90 disabled:opacity-50"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              {loading ? 'Creating...' : 'Create Alkaar Space'}
+            </button>
+            <p className="text-xs text-center" style={{ color: 'var(--muted)' }}>
+              Already have an account? <button type="button" onClick={() => { setMode('login'); setError(''); }} className="underline hover:text-amber-400">Sign in</button>
+            </p>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
+  const [authenticated, setAuthenticated] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(true);
   const [activePage, setActivePage] = useState('dashboard');
   const [dashboardData, setDashboardData] = useState(null);
   const [captureOpen, setCaptureOpen] = useState(false);
@@ -54,18 +189,56 @@ export default function App() {
   const [dark, setDark] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
 
+  async function checkAuth() {
+    if (!api.isAuthenticated()) {
+      setCheckingAuth(false);
+      return;
+    }
+    try {
+      await api.me();
+      setAuthenticated(true);
+    } catch {
+      api.clearToken();
+      setAuthenticated(false);
+    } finally {
+      setCheckingAuth(false);
+    }
+  }
+
+  async function handleLogin(passcode) {
+    const { token } = await api.login(passcode);
+    api.setToken(token);
+    setAuthenticated(true);
+  }
+
+  async function handleSetup(data) {
+    const { token } = await api.setup(data);
+    api.setToken(token);
+    setAuthenticated(true);
+  }
+
+  async function handleLogout() {
+    api.clearToken();
+    setAuthenticated(false);
+    setDashboardData(null);
+  }
+
   async function loadDashboard() {
     try {
       const data = await api.dashboard();
       setDashboardData(data);
-    } catch (err) {
-      console.error('Failed to load dashboard:', err);
+    } catch {
+      // Ignore dashboard load errors
     }
   }
 
   useEffect(() => {
-    loadDashboard();
-  }, [refreshKey]);
+    checkAuth();
+  }, []);
+
+  useEffect(() => {
+    if (authenticated) loadDashboard();
+  }, [authenticated, refreshKey]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
@@ -103,6 +276,21 @@ export default function App() {
     if (activePage === 'assistant') return <AssistantPage />;
     if (activePage === 'privacy') return <PrivacyExportPage />;
     return null;
+  }
+
+  if (checkingAuth) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="flex items-center gap-3">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-transparent border-t-amber-500" />
+          <span style={{ color: 'var(--muted)' }}>Loading Alkaar...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!authenticated) {
+    return <LoginScreen onLogin={handleLogin} onSetup={handleSetup} />;
   }
 
   return (
@@ -195,6 +383,17 @@ export default function App() {
                 );
               })}
             </div>
+          </div>
+
+          <div className="mt-auto pt-6 border-t" style={{ borderColor: 'var(--border)' }}>
+            <button
+              onClick={handleLogout}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium transition hover:bg-red-500/10 hover:text-red-400"
+              style={{ color: 'var(--muted)' }}
+            >
+              <Lock className="h-4 w-4 shrink-0" />
+              Lock & Exit
+            </button>
           </div>
         </nav>
       </aside>

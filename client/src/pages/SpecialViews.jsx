@@ -192,6 +192,7 @@ export function PrivacyExportPage() {
   const [pin, setPin] = useState('');
   const [status, setStatus] = useState('');
   const [hasPin, setHasPin] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     api.profile().then((p) => setHasPin(p.hasVaultPin));
@@ -206,6 +207,28 @@ export function PrivacyExportPage() {
       setStatus('Vault PIN updated. Private entries use AES-256-GCM encryption.');
     } catch (err) {
       setStatus(err.message);
+    }
+  }
+
+  async function handleExport() {
+    setExporting(true);
+    setStatus('');
+    try {
+      const data = await api.exportAll();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `alkaar-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setStatus('Backup downloaded successfully.');
+    } catch (err) {
+      setStatus(err.message);
+    } finally {
+      setExporting(false);
     }
   }
 
@@ -259,15 +282,15 @@ export function PrivacyExportPage() {
         <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
           Download a complete JSON backup of all your tasks, habits, journal entries, shayaris, goals, media, and memories.
         </p>
-        <a
-          href="/api/export"
-          download="alkaar-backup.json"
-          className="mt-4 inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold text-black"
+        <button
+          onClick={handleExport}
+          disabled={exporting}
+          className="mt-4 inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold text-black transition hover:opacity-90 disabled:opacity-50"
           style={{ backgroundColor: 'var(--accent)' }}
         >
           <Download className="h-4 w-4" />
-          Download Backup (.json)
-        </a>
+          {exporting ? 'Preparing backup...' : 'Download Backup (.json)'}
+        </button>
       </section>
     </div>
   );

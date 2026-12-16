@@ -5,10 +5,16 @@ CREATE EXTENSION IF NOT EXISTS "vector";
 CREATE TABLE IF NOT EXISTS users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL DEFAULT 'Alok',
+  space_name TEXT NOT NULL DEFAULT 'Alkaar',
+  tagline TEXT NOT NULL DEFAULT 'Your private digital universe.',
   passcode_hash TEXT,
   vault_pin_hash TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS space_name TEXT NOT NULL DEFAULT 'Alkaar',
+  ADD COLUMN IF NOT EXISTS tagline TEXT NOT NULL DEFAULT 'Your private digital universe.';
 
 -- Unified Life Entries Table
 -- Powers: Journal, My Words (Shayaris/Poems/Quotes/Unsent Letters),

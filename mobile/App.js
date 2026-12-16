@@ -3,17 +3,19 @@ import {
   SafeAreaView,
   View,
   Text,
+  TextInput,
   TouchableOpacity,
   Modal,
   ScrollView,
   StyleSheet,
   Platform,
   StatusBar as RNStatusBar,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { DARK_THEME, LIGHT_THEME } from './src/theme';
-import { mobileApi } from './src/api';
+import { mobileApi, updateWidgetData } from './src/api';
 import { DashboardScreen } from './src/screens/DashboardScreen';
 import { HabitsScreen } from './src/screens/HabitsScreen';
 import { ModuleEntriesScreen } from './src/screens/ModuleEntriesScreen';
@@ -40,9 +42,135 @@ const MORE_ITEMS = [
   { id: 'settings', label: 'Server & Vault Settings', icon: 'shield-checkmark-outline' },
 ];
 
+function LoginScreen({ theme, onLogin, onSetup }) {
+  const [mode, setMode] = useState('login');
+  const [passcode, setPasscode] = useState('');
+  const [name, setName] = useState('Alok');
+  const [spaceName, setSpaceName] = useState('Alkaar');
+  const [tagline, setTagline] = useState('Your private digital universe.');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit() {
+    setError('');
+    setLoading(true);
+    try {
+      if (mode === 'login') {
+        await onLogin(passcode);
+      } else {
+        await onSetup({ passcode, name, spaceName, tagline });
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const loginCardStyle = {
+    ...styles.loginCard,
+    backgroundColor: theme.surface,
+    borderColor: theme.border,
+  };
+
+  return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={styles.loginContainer}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+    >
+      <View style={loginCardStyle}>
+        <View style={styles.loginHeader}>
+          <Text style={[styles.loginTitle, { color: theme.accent }]}>Alkaar</Text>
+          <Text style={[styles.loginSubtitle, { color: theme.muted }]}>Ek Sachha Saathi</Text>
+        </View>
+
+        {mode === 'login' ? (
+          <View style={styles.form}>
+            <View style={styles.field}>
+              <Text style={[styles.label, { color: theme.muted }]}>Passcode</Text>
+              <TextInput
+                value={passcode}
+                onChangeText={setPasscode}
+                placeholder="Enter your passcode"
+                placeholderTextColor={theme.muted}
+                secureTextEntry
+                style={[styles.input, { color: theme.text, borderColor: theme.border }]}
+                autoFocus
+              />
+            </View>
+            {error ? <Text style={[styles.error, { color: theme.danger }]}>{error}</Text> : null}
+            <TouchableOpacity onPress={handleSubmit} disabled={loading || !passcode.trim()} style={[styles.submitBtn, { backgroundColor: theme.accent, opacity: loading || !passcode.trim() ? 0.6 : 1 }]}>
+              <Text style={styles.submitBtnText}>{loading ? 'Unlocking...' : 'Unlock Alkaar'}</Text>
+            </TouchableOpacity>
+            <Text style={{ color: theme.muted, fontSize: 13, textAlign: 'center', marginTop: 16 }}>
+              First time? <Text onPress={() => { setMode('setup'); setError(''); }} style={{ color: theme.accent, fontWeight: '600', textDecorationLine: 'underline' }}>Set up your space</Text>
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.form}>
+            <View style={styles.field}>
+              <Text style={[styles.label, { color: theme.muted }]}>Your Name</Text>
+              <TextInput
+                value={name}
+                onChangeText={setName}
+                placeholder="Alok"
+                placeholderTextColor={theme.muted}
+                style={[styles.input, { color: theme.text, borderColor: theme.border }]}
+                autoFocus
+              />
+            </View>
+            <View style={styles.field}>
+              <Text style={[styles.label, { color: theme.muted }]}>Space Name</Text>
+              <TextInput
+                value={spaceName}
+                onChangeText={setSpaceName}
+                placeholder="Alkaar"
+                placeholderTextColor={theme.muted}
+                style={[styles.input, { color: theme.text, borderColor: theme.border }]}
+              />
+            </View>
+            <View style={styles.field}>
+              <Text style={[styles.label, { color: theme.muted }]}>Tagline</Text>
+              <TextInput
+                value={tagline}
+                onChangeText={setTagline}
+                placeholder="Your private digital universe."
+                placeholderTextColor={theme.muted}
+                style={[styles.input, { color: theme.text, borderColor: theme.border }]}
+              />
+            </View>
+            <View style={styles.field}>
+              <Text style={[styles.label, { color: theme.muted }]}>Passcode (min 4 chars)</Text>
+              <TextInput
+                value={passcode}
+                onChangeText={setPasscode}
+                placeholder="Create a passcode"
+                placeholderTextColor={theme.muted}
+                secureTextEntry
+                style={[styles.input, { color: theme.text, borderColor: theme.border }]}
+              />
+            </View>
+            {error ? <Text style={[styles.error, { color: theme.danger }]}>{error}</Text> : null}
+            <TouchableOpacity onPress={handleSubmit} disabled={loading || !passcode.trim() || passcode.length < 4 || !name.trim() || !spaceName.trim()} style={[styles.submitBtn, { backgroundColor: theme.accent, opacity: loading || !passcode.trim() || passcode.length < 4 || !name.trim() || !spaceName.trim() ? 0.6 : 1 }]}>
+              <Text style={styles.submitBtnText}>{loading ? 'Creating...' : 'Create Alkaar Space'}</Text>
+            </TouchableOpacity>
+            <Text style={{ color: theme.muted, fontSize: 13, textAlign: 'center', marginTop: 16 }}>
+              Already have an account? <Text onPress={() => { setMode('login'); setError(''); }} style={{ color: theme.accent, fontWeight: '600', textDecorationLine: 'underline' }}>Sign in</Text>
+            </Text>
+          </View>
+        )}
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
 export default function App() {
   const [dark, setDark] = useState(true);
   const theme = dark ? DARK_THEME : LIGHT_THEME;
+
+  const [authenticated, setAuthenticated] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(true);
 
   const [activeScreen, setActiveScreen] = useState('dashboard');
   const [dashboardData, setDashboardData] = useState(null);
@@ -53,11 +181,52 @@ export default function App() {
   const [connError, setConnError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
 
+  async function checkAuth() {
+    if (!(await mobileApi.isAuthenticated())) {
+      setCheckingAuth(false);
+      return;
+    }
+    try {
+      await mobileApi.me();
+      setAuthenticated(true);
+    } catch {
+      await mobileApi.clearToken();
+      setAuthenticated(false);
+    } finally {
+      setCheckingAuth(false);
+    }
+  }
+
+  async function handleLogin(passcode) {
+    const { token } = await mobileApi.login(passcode);
+    await mobileApi.setToken(token);
+    setAuthenticated(true);
+  }
+
+  async function handleSetup(data) {
+    const { token } = await mobileApi.setup(data);
+    await mobileApi.setToken(token);
+    setAuthenticated(true);
+  }
+
+  async function handleLogout() {
+    await mobileApi.clearToken();
+    setAuthenticated(false);
+    setDashboardData(null);
+  }
+
   async function loadDashboard() {
     setRefreshing(true);
     setConnError('');
     try {
-      setDashboardData(await mobileApi.dashboard());
+      const data = await mobileApi.dashboard();
+      setDashboardData(data);
+      if (data && Platform.OS === 'android') {
+        const tasksCount = data.tasks?.filter(t => !t.completed).length || 0;
+        const habitsCount = data.habits?.length || 0;
+        const streakCount = data.habits?.reduce((max, h) => Math.max(max, h.streak || 0), 0) || 0;
+        updateWidgetData(tasksCount, habitsCount, streakCount);
+      }
     } catch (err) {
       setConnError(err.message);
     } finally {
@@ -66,8 +235,12 @@ export default function App() {
   }
 
   useEffect(() => {
-    loadDashboard();
-  }, [refreshKey]);
+    checkAuth();
+  }, []);
+
+  useEffect(() => {
+    if (authenticated) loadDashboard();
+  }, [authenticated, refreshKey]);
 
   function refreshAll() {
     setRefreshKey((k) => k + 1);
@@ -94,6 +267,25 @@ export default function App() {
     if (activeScreen === 'assistant') return <AssistantScreen theme={theme} />;
     if (activeScreen === 'settings') return <SettingsScreen theme={theme} onServerChanged={refreshAll} />;
     return null;
+  }
+
+  if (checkingAuth) {
+    return (
+      <SafeAreaView style={styles.loadingContainer}>
+        <View style={styles.loadingContent}>
+          <Ionicons name="refresh" size={28} color={theme.accent} spin />
+          <Text style={{ color: theme.muted, marginTop: 12, fontSize: 14 }}>Loading Alkaar...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!authenticated) {
+    return (
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]}>
+        <LoginScreen theme={theme} onLogin={handleLogin} onSetup={handleSetup} />
+      </SafeAreaView>
+    );
   }
 
   return (
@@ -179,9 +371,15 @@ export default function App() {
       <Modal visible={moreOpen} animationType="slide" transparent onRequestClose={() => setMoreOpen(false)}>
         <TouchableOpacity style={styles.drawerBackdrop} activeOpacity={1} onPress={() => setMoreOpen(false)}>
           <View style={[styles.drawerSheet, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-            <Text style={{ color: theme.muted, fontSize: 11, fontWeight: '700', letterSpacing: 1.2, marginBottom: 12 }}>
-              ALL SECTIONS
-            </Text>
+            <View style={styles.drawerHeader}>
+              <Text style={{ color: theme.muted, fontSize: 11, fontWeight: '700', letterSpacing: 1.2, marginBottom: 12 }}>
+                ALL SECTIONS
+              </Text>
+              <TouchableOpacity onPress={handleLogout} style={styles.logoutBtn}>
+                <Ionicons name="lock-closed-outline" size={18} color={theme.danger} />
+                <Text style={{ color: theme.danger, fontSize: 15, fontWeight: '500', marginLeft: 8 }}>Lock & Exit</Text>
+              </TouchableOpacity>
+            </View>
             <ScrollView>
               {MORE_ITEMS.map((item) => (
                 <TouchableOpacity
@@ -220,6 +418,8 @@ export default function App() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
+  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  loadingContent: { alignItems: 'center' },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -242,5 +442,35 @@ const styles = StyleSheet.create({
   tabItem: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   drawerBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
   drawerSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, padding: 20, maxHeight: '70%' },
+  drawerHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+  logoutBtn: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
   drawerItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderBottomWidth: 1 },
+  loginContainer: { flex: 1, justifyContent: 'center', padding: 20 },
+  loginCard: {
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: 28,
+    width: '100%',
+  },
+  loginHeader: { alignItems: 'center', marginBottom: 28 },
+  loginTitle: { fontSize: 28, fontWeight: '700', letterSpacing: -0.5 },
+  loginSubtitle: { fontSize: 14, marginTop: 4 },
+  form: { gap: 16 },
+  field: { gap: 6 },
+  label: { fontSize: 12, fontWeight: '600' },
+  input: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 15,
+  },
+  error: { fontSize: 13, textAlign: 'center', marginTop: 4 },
+  submitBtn: {
+    borderRadius: 14,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  submitBtnText: { color: '#111', fontWeight: '700', fontSize: 14 },
 });

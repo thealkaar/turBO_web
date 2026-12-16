@@ -1,10 +1,16 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createStore } from './db/store.js';
+import { createToken, authMiddleware } from './utils/auth.js';
+import { hashSecret, verifySecret } from './utils/crypto.js';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 4000;
+const CLIENT_DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
 
 app.use(cors());
 app.use(express.json({ limit: '5mb' }));
@@ -15,25 +21,69 @@ app.get('/api/health', async (_req, res) => {
   res.json({ ok: true, mode: store.mode, timestamp: new Date().toISOString() });
 });
 
-app.get('/api/profile', async (_req, res) => {
-  res.json(await store.getProfile());
+app.post('/api/auth/login', async (req, res) => {
+  const { passcode } = req.body || {};
+  if (!passcode) return res.status(400).json({ error: 'Passcode is required.' });
+  const profile = await store.getProfile();
+  const passcodeHash = profile.passcodeHash;
+  if (!passcodeHash) {
+    return res.status(400).json({ error: 'No passcode set. Configure on first run.' });
+  }
+  const valid = verifySecret(String(passcode), passcodeHash);
+  if (!valid) return res.status(401).json({ error: 'Invalid passcode.' });
+  const token = createToken({ userId: 'alkaar-user', name: profile.name });
+  res.json({ token, user: { name: profile.name, spaceName: profile.spaceName } });
 });
 
-app.post('/api/vault-lock/setup', async (req, res) => {
+app.post('/api/auth/setup', async (req, res) => {
+  const { passcode, name, spaceName, tagline } = req.body || {};
+  if (!passcode || String(passcode).length < 4) {
+    return res.status(400).json({ error: 'Passcode must be at least 4 characters.' });
+  }
+  const profile = await store.getProfile();
+  if (profile.passcodeHash) {
+    return res.status(400).json({ error: 'Passcode already configured.' });
+  }
+  const passcodeHash = hashSecret(passcode);
+  await store.updateProfile({ passcodeHash, name, spaceName, tagline });
+  const token = createToken({ userId: 'alkaar-user', name: name || 'Alok' });
+  res.json({ token, user: { name: name || 'Alok', spaceName: spaceName || 'Alkaar' } });
+});
+
+app.get('/api/auth/me', authMiddleware, async (req, res) => {
+  const profile = await store.getProfile();
+  res.json({ user: { name: profile.name, spaceName: profile.spaceName, tagline: profile.tagline } });
+});
+
+function protectedRoute(handler) {
+  return async (req, res) => {
+    try {
+      await handler(req, res);
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  };
+}
+
+app.get('/api/profile', authMiddleware, protectedRoute(async (_req, res) => {
+  res.json(await store.getProfile());
+}));
+
+app.post('/api/vault-lock/setup', authMiddleware, protectedRoute(async (req, res) => {
   const { pin } = req.body || {};
   if (!pin || String(pin).length < 4) {
     return res.status(400).json({ error: 'PIN must be at least 4 characters.' });
   }
   res.json(await store.setupVaultPin(String(pin)));
-});
+}));
 
-app.post('/api/vault-lock/verify', async (req, res) => {
+app.post('/api/vault-lock/verify', authMiddleware, protectedRoute(async (req, res) => {
   const { pin } = req.body || {};
   const valid = await store.verifyVaultPin(String(pin || ''));
   res.json({ valid });
-});
+}));
 
-app.get('/api/dashboard', async (_req, res) => {
+app.get('/api/dashboard', authMiddleware, protectedRoute(async (_req, res) => {
   const [tasks, habits, goals, onThisDay, recentWords, recentJournal] = await Promise.all([
     store.listTasks(),
     store.listHabits(),
@@ -52,14 +102,14 @@ app.get('/api/dashboard', async (_req, res) => {
     recentWords: recentWords.slice(0, 3),
     recentJournal: recentJournal.slice(0, 3),
   });
-});
+}));
 
-app.get('/api/entries', async (req, res) => {
+app.get('/api/entries', authMiddleware, protectedRoute(async (req, res) => {
   const { module, subtype, tag } = req.query;
   res.json(await store.listEntries({ module, subtype, tag }));
-});
+}));
 
-app.post('/api/entries', async (req, res) => {
+app.post('/api/entries', authMiddleware, protectedRoute(async (req, res) => {
   try {
     const { vaultPin, ...payload } = req.body || {};
     if (payload.is_private) {
@@ -71,15 +121,15 @@ app.post('/api/entries', async (req, res) => {
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
-});
+}));
 
-app.patch('/api/entries/:id', async (req, res) => {
+app.patch('/api/entries/:id', authMiddleware, protectedRoute(async (req, res) => {
   const updated = await store.updateEntry(req.params.id, req.body || {});
   if (!updated) return res.status(404).json({ error: 'Entry not found' });
   res.json(updated);
-});
+}));
 
-app.post('/api/entries/:id/unlock', async (req, res) => {
+app.post('/api/entries/:id/unlock', authMiddleware, protectedRoute(async (req, res) => {
   try {
     const { pin } = req.body || {};
     const valid = await store.verifyVaultPin(String(pin || ''));
@@ -90,64 +140,64 @@ app.post('/api/entries/:id/unlock', async (req, res) => {
   } catch {
     res.status(403).json({ error: 'Could not decrypt entry with that PIN.' });
   }
-});
+}));
 
-app.delete('/api/entries/:id', async (req, res) => {
+app.delete('/api/entries/:id', authMiddleware, protectedRoute(async (req, res) => {
   const ok = await store.deleteEntry(req.params.id);
   res.json({ deleted: ok });
-});
+}));
 
-app.get('/api/tasks', async (_req, res) => {
+app.get('/api/tasks', authMiddleware, protectedRoute(async (_req, res) => {
   res.json(await store.listTasks());
-});
+}));
 
-app.post('/api/tasks', async (req, res) => {
+app.post('/api/tasks', authMiddleware, protectedRoute(async (req, res) => {
   if (!req.body?.title) return res.status(400).json({ error: 'Task title is required.' });
   res.status(201).json(await store.createTask(req.body));
-});
+}));
 
-app.patch('/api/tasks/:id', async (req, res) => {
+app.patch('/api/tasks/:id', authMiddleware, protectedRoute(async (req, res) => {
   const updated = await store.updateTask(req.params.id, req.body || {});
   if (!updated) return res.status(404).json({ error: 'Task not found' });
   res.json(updated);
-});
+}));
 
-app.delete('/api/tasks/:id', async (req, res) => {
+app.delete('/api/tasks/:id', authMiddleware, protectedRoute(async (req, res) => {
   res.json({ deleted: await store.deleteTask(req.params.id) });
-});
+}));
 
-app.get('/api/habits', async (_req, res) => {
+app.get('/api/habits', authMiddleware, protectedRoute(async (_req, res) => {
   res.json(await store.listHabits());
-});
+}));
 
-app.post('/api/habits', async (req, res) => {
+app.post('/api/habits', authMiddleware, protectedRoute(async (req, res) => {
   if (!req.body?.title) return res.status(400).json({ error: 'Habit title is required.' });
   res.status(201).json(await store.createHabit(req.body));
-});
+}));
 
-app.post('/api/habits/:id/toggle', async (req, res) => {
+app.post('/api/habits/:id/toggle', authMiddleware, protectedRoute(async (req, res) => {
   const updated = await store.toggleHabit(req.params.id, req.body?.date);
   if (!updated) return res.status(404).json({ error: 'Habit not found' });
   res.json(updated);
-});
+}));
 
-app.delete('/api/habits/:id', async (req, res) => {
+app.delete('/api/habits/:id', authMiddleware, protectedRoute(async (req, res) => {
   res.json({ deleted: await store.deleteHabit(req.params.id) });
-});
+}));
 
-app.get('/api/search', async (req, res) => {
+app.get('/api/search', authMiddleware, protectedRoute(async (req, res) => {
   res.json(await store.globalSearch(req.query.q));
-});
+}));
 
-app.get('/api/timeline', async (_req, res) => {
+app.get('/api/timeline', authMiddleware, protectedRoute(async (_req, res) => {
   res.json(await store.getTimeline());
-});
+}));
 
-app.get('/api/on-this-day', async (_req, res) => {
+app.get('/api/on-this-day', authMiddleware, protectedRoute(async (_req, res) => {
   res.json(await store.getOnThisDay());
-});
+}));
 
-app.post('/api/ai/ask', async (req, res) => {
+app.post('/api/ai/ask', authMiddleware, protectedRoute(async (req, res) => {
   const question = String(req.body?.question || '').trim();
   if (!question) return res.status(400).json({ error: 'Question is required.' });
 
@@ -210,14 +260,24 @@ app.post('/api/ai/ask', async (req, res) => {
     sources: scored.map((s) => s.entry),
     tasks: matchedTasks.slice(0, 4),
   });
-});
+}));
 
-app.get('/api/export', async (_req, res) => {
+app.get('/api/export', authMiddleware, protectedRoute(async (_req, res) => {
   const payload = await store.exportAll();
   res.setHeader('Content-Disposition', 'attachment; filename="alkaar-backup.json"');
   res.json(payload);
-});
+}));
 
-app.listen(PORT, () => {
+if (existsSync(path.join(CLIENT_DIST, 'index.html'))) {
+  app.use(express.static(CLIENT_DIST));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/')) return next();
+    res.sendFile(path.join(CLIENT_DIST, 'index.html'), (err) => {
+      if (err) next(err);
+    });
+  });
+}
+
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`[alkaar] API server running on http://localhost:${PORT} (mode: ${store.mode})`);
 });

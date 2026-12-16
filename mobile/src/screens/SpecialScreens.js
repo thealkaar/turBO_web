@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Alert, Share } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { mobileApi, getServerUrl, setServerUrl } from '../api';
 import { EntryCard } from '../components/EntryCard';
@@ -109,6 +109,7 @@ export function SettingsScreen({ theme, onServerChanged }) {
   const [serverUrlInput, setServerUrlInput] = useState('');
   const [pin, setPin] = useState('');
   const [status, setStatus] = useState('');
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     getServerUrl().then(setServerUrlInput);
@@ -127,6 +128,25 @@ export function SettingsScreen({ theme, onServerChanged }) {
       setStatus('Vault PIN updated.');
     } catch (err) {
       setStatus(err.message);
+    }
+  }
+
+  async function handleExport() {
+    setExporting(true);
+    setStatus('');
+    try {
+      const data = await mobileApi.exportAll();
+      const json = JSON.stringify(data, null, 2);
+      try {
+        await Share.share({ message: json, title: 'Alkaar Backup', url: `data:application/json,${encodeURIComponent(json)}` });
+        setStatus('Backup exported successfully.');
+      } catch {
+        Alert.alert('Backup Ready', 'Backup data prepared. Use the share sheet to save or send the JSON file.');
+      }
+    } catch (err) {
+      setStatus(err.message);
+    } finally {
+      setExporting(false);
     }
   }
 
@@ -166,7 +186,17 @@ export function SettingsScreen({ theme, onServerChanged }) {
         </TouchableOpacity>
       </View>
 
-      {status ? <Text style={{ color: theme.accent, fontSize: 13 }}>{status}</Text> : null}
+      <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <Text style={[styles.cardTitle, { color: theme.text }]}>Data Export</Text>
+        <Text style={{ color: theme.muted, fontSize: 12, marginBottom: 10 }}>
+          Download a complete JSON backup of all your data.
+        </Text>
+        <TouchableOpacity onPress={handleExport} disabled={exporting} style={[styles.btn, { backgroundColor: theme.accent, opacity: exporting ? 0.6 : 1 }]}>
+          <Text style={{ color: '#111', fontWeight: '700', fontSize: 13 }}>{exporting ? 'Preparing backup...' : 'Export Backup (.json)'}</Text>
+        </TouchableOpacity>
+      </View>
+
+      {status ? <Text style={{ color: theme.accent, fontSize: 13, textAlign: 'center', marginTop: 10 }}>{status}</Text> : null}
     </ScrollView>
   );
 }

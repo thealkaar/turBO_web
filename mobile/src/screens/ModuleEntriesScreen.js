@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, TextInput, Switch, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { mobileApi } from '../api';
@@ -28,16 +28,16 @@ export function ModuleEntriesScreen({ module, theme }) {
   const [vaultPin, setVaultPin] = useState('');
   const [error, setError] = useState('');
 
-  async function load() {
+  const load = useCallback(async () => {
     setEntries(await mobileApi.listEntries(module));
-  }
+  }, [module]);
 
   useEffect(() => {
     setFilter('all');
     setSubtype(cfg.subtypes[0]);
     setShowForm(false);
     load();
-  }, [module]);
+  }, [module, cfg.subtypes, load]);
 
   async function handleCreate() {
     if (!title.trim()) return;

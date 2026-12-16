@@ -34,6 +34,7 @@ export function createInitialSeed() {
       spaceName: 'Alkaar',
       tagline: 'Your private digital universe.',
       vaultPinHash: null,
+      passcodeHash: null,
     },
     tasks: [
       {

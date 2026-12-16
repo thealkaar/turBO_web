@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import pg from 'pg';
 import { createInitialSeed } from './seed.js';
 import { encryptText, decryptText, hashSecret, verifySecret } from '../utils/crypto.js';
+import { createPostgresStore } from './postgres.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.resolve(__dirname, '../../data');
@@ -73,8 +73,15 @@ class LocalJsonStore {
   }
 
   async getProfile() {
-    const { name, spaceName, tagline, vaultPinHash } = this.data.profile;
-    return { name, spaceName, tagline, hasVaultPin: Boolean(vaultPinHash) };
+    const { name, spaceName, tagline, vaultPinHash, passcodeHash } = this.data.profile;
+    return { name, spaceName, tagline, hasVaultPin: Boolean(vaultPinHash), passcodeHash };
+  }
+
+  async updateProfile(patch) {
+    this.data.profile = { ...this.data.profile, ...patch };
+    this.persist();
+    const { name, spaceName, tagline, vaultPinHash, passcodeHash } = this.data.profile;
+    return { name, spaceName, tagline, hasVaultPin: Boolean(vaultPinHash), passcodeHash };
   }
 
   async setupVaultPin(pin) {
@@ -315,14 +322,14 @@ class LocalJsonStore {
 export async function createStore() {
   if (process.env.DATABASE_URL) {
     try {
-      const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 2500 });
-      await pool.query('SELECT 1');
-      console.log('[alkaar] Connected to PostgreSQL');
-      // If Postgres is up, we still wrap or extend; for now, verify connection and use LocalJsonStore unless Postgres tables are queried.
-      await pool.end();
+      return await createPostgresStore(process.env.DATABASE_URL);
     } catch (err) {
-      console.warn('[alkaar] PostgreSQL unreachable, using local JSON store:', err.message);
+      if (process.env.NODE_ENV === 'production') throw err;
+      console.warn('[alkaar] PostgreSQL unavailable, falling back to local JSON store:', err.message);
     }
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('DATABASE_URL must be configured in production.');
   }
   return new LocalJsonStore();
 }

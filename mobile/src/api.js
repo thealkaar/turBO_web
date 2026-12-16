@@ -1,20 +1,47 @@
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
 
 const STORAGE_KEY = 'alkaar_server_url';
+const TOKEN_KEY = 'alkaar_token';
+const ANDROID_EMULATOR_URL = 'http://10.0.2.2:4000';
 
-const DEFAULT_BASE_URL = Platform.select({
-  android: 'http://10.0.2.2:4000',
-  ios: 'http://localhost:4000',
-  default: 'http://localhost:4000',
-});
+function getMetroHostUrl() {
+  const hostUri = Constants.expoConfig?.hostUri;
+  if (!hostUri) return null;
+
+  try {
+    const url = new URL(hostUri.includes('://') ? hostUri : `http://${hostUri}`);
+    return `http://${url.hostname}:4000`;
+  } catch {
+    return null;
+  }
+}
+
+const METRO_HOST_URL = getMetroHostUrl();
+const DEFAULT_BASE_URL =
+  METRO_HOST_URL ||
+  Platform.select({
+    android: ANDROID_EMULATOR_URL,
+    ios: 'http://localhost:4000',
+    default: 'http://localhost:4000',
+  });
 
 let cachedBaseUrl = null;
 
 export async function getServerUrl() {
   if (cachedBaseUrl) return cachedBaseUrl;
   const saved = await AsyncStorage.getItem(STORAGE_KEY);
-  cachedBaseUrl = saved || DEFAULT_BASE_URL;
+  const normalizedSaved = saved?.replace(/\/+$/, '');
+  const shouldReplaceEmulatorUrl =
+    Platform.OS === 'android' &&
+    normalizedSaved === ANDROID_EMULATOR_URL &&
+    METRO_HOST_URL;
+
+  cachedBaseUrl = shouldReplaceEmulatorUrl ? METRO_HOST_URL : normalizedSaved || DEFAULT_BASE_URL;
+  if (shouldReplaceEmulatorUrl) {
+    await AsyncStorage.setItem(STORAGE_KEY, cachedBaseUrl);
+  }
   return cachedBaseUrl;
 }
 
@@ -25,19 +52,37 @@ export async function setServerUrl(url) {
   return cleaned;
 }
 
+export async function getToken() {
+  return AsyncStorage.getItem(TOKEN_KEY);
+}
+
+export async function setToken(token) {
+  await AsyncStorage.setItem(TOKEN_KEY, token);
+}
+
+export async function clearToken() {
+  await AsyncStorage.removeItem(TOKEN_KEY);
+}
+
 async function request(path, options = {}) {
   const baseUrl = await getServerUrl();
-  const res = await fetch(`${baseUrl}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-    ...options,
-  });
+  const token = await getToken();
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(`${baseUrl}${path}`, { headers, ...options });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  if (!res.ok) {
+    if (res.status === 401) await clearToken();
+    throw new Error(data.error || `Request failed (${res.status})`);
+  }
   return data;
 }
 
 export const mobileApi = {
   health: () => request('/api/health'),
+  login: (passcode) => request('/api/auth/login', { method: 'POST', body: JSON.stringify({ passcode }) }),
+  setup: (data) => request('/api/auth/setup', { method: 'POST', body: JSON.stringify(data) }),
+  me: () => request('/api/auth/me'),
   profile: () => request('/api/profile'),
   dashboard: () => request('/api/dashboard'),
   listEntries: (module) => request(`/api/entries${module ? `?module=${encodeURIComponent(module)}` : ''}`),
@@ -58,4 +103,26 @@ export const mobileApi = {
   onThisDay: () => request('/api/on-this-day'),
   askAi: (question) => request('/api/ai/ask', { method: 'POST', body: JSON.stringify({ question }) }),
   setupVaultPin: (pin) => request('/api/vault-lock/setup', { method: 'POST', body: JSON.stringify({ pin }) }),
+  verifyVaultPin: (pin) => request('/api/vault-lock/verify', { method: 'POST', body: JSON.stringify({ pin }) }),
+  exportAll: () => request('/api/export'),
+  getToken,
+  setToken,
+  clearToken,
+  isAuthenticated: async () => !!(await getToken()),
 };
+
+export async function updateWidgetData(tasksCount, habitsCount, streakCount) {
+  if (Platform.OS !== 'android') return;
+
+  try {
+    const { NativeModules } = require('react-native');
+    if (NativeModules.AlkaarWidgetModule) {
+      NativeModules.AlkaarWidgetModule.updateWidget(tasksCount, habitsCount, streakCount);
+    } else {
+      console.log('Widget data update requested:', { tasksCount, habitsCount, streakCount });
+      console.log('Note: Full widget updates require a development build with native module');
+    }
+  } catch (e) {
+    console.warn('Widget update not available:', e.message);
+  }
+}
