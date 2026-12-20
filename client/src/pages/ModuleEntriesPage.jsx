@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Plus, Lock } from 'lucide-react';
+import { Plus, Lock, ImagePlus, X } from 'lucide-react';
 import { api } from '../api';
 import { EntryCard } from '../components/EntryCard';
 
@@ -57,6 +57,8 @@ export function ModuleEntriesPage({ module }) {
   const [url, setUrl] = useState('');
   const [isPrivate, setIsPrivate] = useState(false);
   const [vaultPin, setVaultPin] = useState('');
+  const [photos, setPhotos] = useState([]);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
@@ -71,6 +73,32 @@ export function ModuleEntriesPage({ module }) {
     load();
   }, [module, cfg.subtypes, load]);
 
+  async function handlePhotoSelect(e) {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    setUploadingPhoto(true);
+    setError('');
+    try {
+      const uploaded = [];
+      for (const file of files.slice(0, 4)) {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error('Could not read selected image.'));
+          reader.readAsDataURL(file);
+        });
+        const saved = await api.uploadPhoto({ dataUrl, originalName: file.name });
+        uploaded.push(saved);
+      }
+      setPhotos((prev) => [...prev, ...uploaded].slice(0, 6));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUploadingPhoto(false);
+      e.target.value = '';
+    }
+  }
+
   async function handleCreate(e) {
     e.preventDefault();
     if (!title.trim()) return;
@@ -80,6 +108,7 @@ export function ModuleEntriesPage({ module }) {
       if (module === 'goals') metadata.progress = 0;
       if (module === 'entertainment') metadata.rating = Number(rating);
       if (module === 'vault' && url.trim()) metadata.url = url.trim();
+      if (photos.length > 0) metadata.photos = photos;
 
       await api.createEntry({
         module,
@@ -99,6 +128,7 @@ export function ModuleEntriesPage({ module }) {
       setUrl('');
       setIsPrivate(false);
       setVaultPin('');
+      setPhotos([]);
       setShowForm(false);
       load();
     } catch (err) {
@@ -266,6 +296,36 @@ export function ModuleEntriesPage({ module }) {
                 )}
               </div>
             )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <label
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition hover:border-amber-500/50"
+              style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}
+            >
+              <ImagePlus className="h-3.5 w-3.5" />
+              {uploadingPhoto ? 'Uploading...' : 'Attach photo'}
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handlePhotoSelect}
+                className="hidden"
+                disabled={uploadingPhoto}
+              />
+            </label>
+            {photos.map((p, idx) => (
+              <div key={p.id || idx} className="relative h-12 w-12 overflow-hidden rounded-lg border" style={{ borderColor: 'var(--border)' }}>
+                <img src={p.url} alt={p.name || 'Attachment'} className="h-full w-full object-cover" />
+                <button
+                  type="button"
+                  onClick={() => setPhotos((prev) => prev.filter((_, i) => i !== idx))}
+                  className="absolute right-0.5 top-0.5 rounded-full bg-black/70 p-0.5 text-white"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            ))}
           </div>
 
           {error && <p className="text-xs text-red-400">{error}</p>}

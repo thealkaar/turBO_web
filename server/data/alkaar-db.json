@@ -8,6 +8,16 @@
   },
   "tasks": [
     {
+      "id": "34c52f8d-48a7-4101-bee9-aec8e2667d07",
+      "title": "check tickets",
+      "notes": "",
+      "due_date": "2026-12-20",
+      "priority": "medium",
+      "completed": false,
+      "completed_at": null,
+      "created_at": "2026-12-20T06:00:16.608Z"
+    },
+    {
       "id": "144bd138-7db8-4c3c-9949-ef00b653a9a9",
       "title": "Morning meditation",
       "notes": "",
@@ -114,9 +124,59 @@
       "habit_id": "1f5eb0be-c5f0-4021-9929-4931284fb9ff",
       "log_date": "2026-12-16",
       "completed": true
+    },
+    {
+      "habit_id": "30de2812-5c35-4ccc-80a6-58013789fb11",
+      "log_date": "2026-12-19",
+      "completed": true
+    },
+    {
+      "habit_id": "2c0a454c-73f7-44c2-add1-4414c8141536",
+      "log_date": "2026-12-19",
+      "completed": true
+    },
+    {
+      "habit_id": "5af24760-0516-4ae0-9217-a10c8981421a",
+      "log_date": "2026-12-19",
+      "completed": true
+    },
+    {
+      "habit_id": "1f5eb0be-c5f0-4021-9929-4931284fb9ff",
+      "log_date": "2026-12-19",
+      "completed": true
     }
   ],
   "entries": [
+    {
+      "id": "35898baa-7889-4c01-adea-268c30fdb6c7",
+      "module": "memories",
+      "subtype": "person",
+      "title": "Shikha",
+      "body": "My younger sister. DOB: 15 July 2008",
+      "mood": null,
+      "tags": [],
+      "is_private": false,
+      "encrypted_payload": null,
+      "metadata": {},
+      "occurred_at": "2026-12-20T05:35:11.355Z",
+      "created_at": "2026-12-20T05:35:11.355Z",
+      "updated_at": "2026-12-20T05:52:26.417Z"
+    },
+    {
+      "id": "ed6b70a3-8e47-42b4-b14c-bd284d6911dc",
+      "module": "memories",
+      "subtype": "person",
+      "title": "Divya",
+      "body": "Name: Divya, my elder sister, dob: 3 november 2004",
+      "mood": null,
+      "tags": [],
+      "is_private": false,
+      "encrypted_payload": null,
+      "metadata": {},
+      "occurred_at": "2026-12-20T05:34:36.388Z",
+      "created_at": "2026-12-20T05:34:36.388Z",
+      "updated_at": "2026-12-20T05:34:36.388Z"
+    },
     {
       "id": "30f1f44d-e90a-4b30-9690-624bbdd5a241",
       "module": "words",
@@ -286,52 +346,6 @@
       "occurred_at": "2026-11-20T13:43:21.445Z",
       "created_at": "2026-11-20T13:43:21.445Z",
       "updated_at": "2026-12-15T19:02:01.728Z"
-    },
-    {
-      "id": "e49dfaa6-8cf2-4c18-969a-166d64a52617",
-      "module": "entertainment",
-      "subtype": "movie",
-      "title": "Tamasha (2015)",
-      "body": "A reminder that the story you tell yourself matters more than the script people hand you.",
-      "mood": "nostalgic",
-      "tags": [
-        "cinema",
-        "favorite"
-      ],
-      "is_private": false,
-      "encrypted_payload": null,
-      "metadata": {
-        "mediaType": "movie",
-        "status": "watched",
-        "rating": 5,
-        "creator": "Imtiaz Ali"
-      },
-      "occurred_at": "2026-11-24T13:43:21.445Z",
-      "created_at": "2026-11-24T13:43:21.445Z",
-      "updated_at": "2026-11-24T13:43:21.445Z"
-    },
-    {
-      "id": "49acada1-b4e9-4df8-834a-fb2bae27b899",
-      "module": "entertainment",
-      "subtype": "song",
-      "title": "Kun Faya Kun — A.R. Rahman",
-      "body": "Late-night coding and quiet rain soundtrack.",
-      "mood": "peaceful",
-      "tags": [
-        "music",
-        "playlist"
-      ],
-      "is_private": false,
-      "encrypted_payload": null,
-      "metadata": {
-        "mediaType": "song",
-        "status": "favorite",
-        "rating": 5,
-        "creator": "A.R. Rahman"
-      },
-      "occurred_at": "2026-11-27T13:43:21.445Z",
-      "created_at": "2026-11-27T13:43:21.445Z",
-      "updated_at": "2026-11-27T13:43:21.445Z"
     },
     {
       "id": "2a6c3ec4-e12e-4400-be4d-229ad061994b",

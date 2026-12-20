@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, TextInput, Switch, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, TextInput, Switch, Image, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { mobileApi } from '../api';
 import { EntryCard } from '../components/EntryCard';
@@ -26,7 +26,16 @@ export function ModuleEntriesScreen({ module, theme }) {
   const [tags, setTags] = useState('');
   const [isPrivate, setIsPrivate] = useState(false);
   const [vaultPin, setVaultPin] = useState('');
+  const [photoUrl, setPhotoUrl] = useState('');
+  const [photos, setPhotos] = useState([]);
   const [error, setError] = useState('');
+
+  function addPhotoUrl() {
+    const cleaned = photoUrl.trim();
+    if (!cleaned) return;
+    setPhotos((prev) => [...prev, { id: `${Date.now()}`, url: cleaned, name: 'Attached photo' }].slice(0, 6));
+    setPhotoUrl('');
+  }
 
   const load = useCallback(async () => {
     setEntries(await mobileApi.listEntries(module));
@@ -43,6 +52,9 @@ export function ModuleEntriesScreen({ module, theme }) {
     if (!title.trim()) return;
     setError('');
     try {
+      const metadata = module === 'goals' ? { progress: 0 } : module === 'entertainment' ? { rating: 5 } : {};
+      if (photos.length > 0) metadata.photos = photos;
+
       await mobileApi.createEntry({
         module,
         subtype,
@@ -52,7 +64,7 @@ export function ModuleEntriesScreen({ module, theme }) {
         tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
         is_private: isPrivate,
         vaultPin: isPrivate ? vaultPin : undefined,
-        metadata: module === 'goals' ? { progress: 0 } : module === 'entertainment' ? { rating: 5 } : {},
+        metadata,
       });
       setTitle('');
       setBody('');
@@ -60,6 +72,8 @@ export function ModuleEntriesScreen({ module, theme }) {
       setTags('');
       setIsPrivate(false);
       setVaultPin('');
+      setPhotoUrl('');
+      setPhotos([]);
       setShowForm(false);
       load();
     } catch (err) {
@@ -75,7 +89,12 @@ export function ModuleEntriesScreen({ module, theme }) {
   const visible = filter === 'all' ? entries : entries.filter((e) => e.subtype === filter);
 
   return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.container}>
+    <ScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="interactive"
+    >
       <View style={styles.headerRow}>
         <Text style={[styles.heading, { color: theme.text }]}>{cfg.title}</Text>
         <TouchableOpacity
@@ -158,6 +177,34 @@ export function ModuleEntriesScreen({ module, theme }) {
               style={[styles.halfInput, { color: theme.text, borderColor: theme.border }]}
             />
           </View>
+          <View style={styles.photoRow}>
+            <TextInput
+              value={photoUrl}
+              onChangeText={setPhotoUrl}
+              placeholder="Attach photo URL (optional)"
+              placeholderTextColor={theme.muted}
+              autoCapitalize="none"
+              style={[styles.photoInput, { color: theme.text, borderColor: theme.border }]}
+            />
+            <TouchableOpacity onPress={addPhotoUrl} style={[styles.photoAddBtn, { backgroundColor: theme.surface2, borderColor: theme.border }]}>
+              <Ionicons name="image-outline" size={18} color={theme.accent} />
+            </TouchableOpacity>
+          </View>
+          {photos.length > 0 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+              {photos.map((p, idx) => (
+                <View key={p.id || idx} style={styles.thumbWrap}>
+                  <Image source={{ uri: p.url }} style={styles.thumb} />
+                  <TouchableOpacity
+                    onPress={() => setPhotos((prev) => prev.filter((_, i) => i !== idx))}
+                    style={styles.thumbRemove}
+                  >
+                    <Ionicons name="close" size={12} color="#fff" />
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </ScrollView>
+          ) : null}
           <View style={styles.privateRow}>
             <Text style={{ color: theme.muted, fontSize: 12 }}>Lock with Vault PIN</Text>
             <Switch
@@ -203,7 +250,7 @@ export function ModuleEntriesScreen({ module, theme }) {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, paddingBottom: 40 },
+  container: { padding: 16, paddingBottom: 120 },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   heading: { fontSize: 22, fontWeight: '700', flex: 1 },
   newBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
@@ -218,4 +265,10 @@ const styles = StyleSheet.create({
   privateRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   saveBtn: { borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
   emptyCard: { borderRadius: 16, borderWidth: 1, padding: 28, alignItems: 'center' },
+  photoRow: { flexDirection: 'row', gap: 8, marginBottom: 10 },
+  photoInput: { flex: 1, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, fontSize: 13 },
+  photoAddBtn: { width: 42, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  thumbWrap: { position: 'relative', marginRight: 8 },
+  thumb: { width: 56, height: 56, borderRadius: 10 },
+  thumbRemove: { position: 'absolute', top: 2, right: 2, backgroundColor: 'rgba(0,0,0,0.7)', borderRadius: 999, padding: 2 },
 });

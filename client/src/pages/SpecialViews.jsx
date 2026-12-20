@@ -84,10 +84,11 @@ const SUGGESTED_PROMPTS = [
 
 export function AssistantPage() {
   const [question, setQuestion] = useState('');
+  const [modeLabel, setModeLabel] = useState('Divshi');
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      text: 'Ask me anything about your stored life data — your goals, shayaris, movies, journal entries, or project ideas.',
+      text: "Hey! I'm Divshi, your personal AI companion inside Alkaar. Ask me anything about your goals, shayaris, movies, habits, journal entries, or memories.",
     },
   ]);
   const [loading, setLoading] = useState(false);
@@ -100,6 +101,8 @@ export function AssistantPage() {
     setLoading(true);
     try {
       const res = await api.askAi(prompt);
+      if (res.mode === 'llm-rag') setModeLabel('Divshi · LLM RAG');
+      else setModeLabel('Divshi · Archive Search');
       setMessages((prev) => [...prev, { role: 'assistant', text: res.answer }]);
     } catch (err) {
       setMessages((prev) => [...prev, { role: 'assistant', text: `Error: ${err.message}` }]);
@@ -113,10 +116,16 @@ export function AssistantPage() {
       <header>
         <div className="flex items-center gap-2">
           <Bot className="h-5 w-5" style={{ color: 'var(--accent)' }} />
-          <h1 className="text-2xl font-semibold tracking-tight">Personal AI Assistant</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Divshi — Personal AI</h1>
+          <span
+            className="rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+          >
+            {modeLabel}
+          </span>
         </div>
         <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
-          Grounded in your private Alkaar archive.
+          Your personal companion grounded in your private Alkaar archive.
         </p>
       </header>
 
@@ -154,7 +163,7 @@ export function AssistantPage() {
         ))}
         {loading && (
           <div className="text-xs" style={{ color: 'var(--muted)' }}>
-            Searching your archive...
+            Divshi is searching your archive...
           </div>
         )}
       </div>
@@ -170,7 +179,7 @@ export function AssistantPage() {
           type="text"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Ask about your goals, shayaris, movies, or memories..."
+          placeholder="Ask Divshi about your goals, shayaris, movies, or memories..."
           className="flex-1 rounded-xl border bg-transparent px-4 py-2.5 text-sm outline-none focus:border-amber-500"
           style={{ borderColor: 'var(--border)' }}
         />

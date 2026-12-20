@@ -1,27 +1,32 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  SafeAreaView,
   View,
   Text,
+  Image,
+  Animated,
   TextInput,
   TouchableOpacity,
   Modal,
   ScrollView,
   StyleSheet,
   Platform,
-  StatusBar as RNStatusBar,
   KeyboardAvoidingView,
+  AppState,
 } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
+import splashImage from './assets/splash.png';
 import { DARK_THEME, LIGHT_THEME } from './src/theme';
 import { mobileApi, updateWidgetData } from './src/api';
+import { useKeyboardHeight } from './src/hooks/useKeyboardHeight';
 import { DashboardScreen } from './src/screens/DashboardScreen';
 import { HabitsScreen } from './src/screens/HabitsScreen';
 import { ModuleEntriesScreen } from './src/screens/ModuleEntriesScreen';
 import { TimelineScreen, OnThisDayScreen, AssistantScreen, SettingsScreen } from './src/screens/SpecialScreens';
 import { QuickCaptureModal } from './src/components/QuickCaptureModal';
 import { GlobalSearchModal } from './src/components/GlobalSearchModal';
+import { DivshiFloatingButton } from './src/components/DivshiFloatingButton';
 
 const TABS = [
   { id: 'dashboard', label: 'My Day', icon: 'sunny-outline' },
@@ -38,9 +43,39 @@ const MORE_ITEMS = [
   { id: 'memories', label: '07. Life & Memories', icon: 'heart-outline' },
   { id: 'timeline', label: 'Life Timeline', icon: 'time-outline' },
   { id: 'on-this-day', label: 'On This Day', icon: 'calendar-outline' },
-  { id: 'assistant', label: 'Personal AI Assistant', icon: 'sparkles-outline' },
+  { id: 'assistant', label: 'Divshi — Personal AI', icon: 'sparkles-outline' },
   { id: 'settings', label: 'Server & Vault Settings', icon: 'shield-checkmark-outline' },
 ];
+
+function LoadingSplash({ theme }) {
+  const scale = useRef(new Animated.Value(0.97)).current;
+
+  useEffect(() => {
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(scale, { toValue: 1, duration: 1200, useNativeDriver: true }),
+        Animated.timing(scale, { toValue: 0.97, duration: 1200, useNativeDriver: true }),
+      ]),
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [scale]);
+
+  return (
+    <SafeAreaProvider>
+      <SafeAreaView style={[styles.loadingContainer, { backgroundColor: theme.bg }]}>
+        <StatusBar style="light" />
+        <Animated.Image
+          source={splashImage}
+          accessibilityLabel="Alkaar"
+          resizeMode="contain"
+          style={{ width: 260, height: 260, transform: [{ scale }] }}
+        />
+        <Text style={{ color: theme.muted, marginTop: 16, fontSize: 14 }}>Loading Alkaar...</Text>
+      </SafeAreaView>
+    </SafeAreaProvider>
+  );
+}
 
 function LoginScreen({ theme, onLogin, onSetup }) {
   const [mode, setMode] = useState('login');
@@ -76,13 +111,22 @@ function LoginScreen({ theme, onLogin, onSetup }) {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.loginContainer}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+      style={{ flex: 1 }}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 20 : 0}
     >
-      <View style={loginCardStyle}>
+      <ScrollView
+        contentContainerStyle={styles.loginScrollContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={loginCardStyle}>
         <View style={styles.loginHeader}>
-          <Text style={[styles.loginTitle, { color: theme.accent }]}>Alkaar</Text>
-          <Text style={[styles.loginSubtitle, { color: theme.muted }]}>Ek Sachha Saathi</Text>
+          <Image
+            source={splashImage}
+            accessibilityLabel="Alkaar"
+            resizeMode="contain"
+            style={{ width: 160, height: 160 }}
+          />
         </View>
 
         {mode === 'login' ? (
@@ -160,7 +204,8 @@ function LoginScreen({ theme, onLogin, onSetup }) {
             </Text>
           </View>
         )}
-      </View>
+        </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
@@ -180,6 +225,7 @@ export default function App() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [connError, setConnError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
+  const keyboardHeight = useKeyboardHeight();
 
   async function checkAuth() {
     if (!(await mobileApi.isAuthenticated())) {
@@ -213,7 +259,20 @@ export default function App() {
     await mobileApi.clearToken();
     setAuthenticated(false);
     setDashboardData(null);
+    setCaptureOpen(false);
+    setSearchOpen(false);
+    setMoreOpen(false);
   }
+
+  useEffect(() => {
+    if (!authenticated) return undefined;
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'background') {
+        handleLogout();
+      }
+    });
+    return () => sub.remove();
+  }, [authenticated]);
 
   async function loadDashboard() {
     setRefreshing(true);
@@ -270,34 +329,30 @@ export default function App() {
   }
 
   if (checkingAuth) {
-    return (
-      <SafeAreaView style={styles.loadingContainer}>
-        <View style={styles.loadingContent}>
-          <Ionicons name="refresh" size={28} color={theme.accent} spin />
-          <Text style={{ color: theme.muted, marginTop: 12, fontSize: 14 }}>Loading Alkaar...</Text>
-        </View>
-      </SafeAreaView>
-    );
+    return <LoadingSplash theme={theme} />;
   }
 
   if (!authenticated) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]}>
-        <LoginScreen theme={theme} onLogin={handleLogin} onSetup={handleSetup} />
-      </SafeAreaView>
+      <SafeAreaProvider>
+        <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]}>
+          <LoginScreen theme={theme} onLogin={handleLogin} onSetup={handleSetup} />
+        </SafeAreaView>
+      </SafeAreaProvider>
     );
   }
 
   return (
-    <SafeAreaView
-      style={[
-        styles.safe,
-        {
-          backgroundColor: theme.bg,
-          paddingTop: Platform.OS === 'android' ? RNStatusBar.currentHeight : 0,
-        },
-      ]}
-    >
+    <SafeAreaProvider>
+      <SafeAreaView
+        edges={['top', 'left', 'right']}
+        style={[
+          styles.safe,
+          {
+            backgroundColor: theme.bg,
+          },
+        ]}
+      >
       <StatusBar style={dark ? 'light' : 'dark'} />
 
       {/* Top Bar */}
@@ -343,29 +398,37 @@ export default function App() {
       ) : null}
 
       {/* Main Content */}
-      <View style={{ flex: 1 }}>{renderScreen()}</View>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={{ flex: 1, paddingBottom: Platform.OS === 'android' && keyboardHeight > 0 ? 20 : 0 }}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 60 : 0}
+      >
+        <View style={{ flex: 1 }}>{renderScreen()}</View>
+      </KeyboardAvoidingView>
 
-      {/* Bottom Tab Bar */}
-      <View style={[styles.tabBar, { borderTopColor: theme.border, backgroundColor: theme.surface }]}>
-        {TABS.map((tab) => {
-          const isActive = tab.id === activeScreen || (tab.id === 'more' && !['dashboard', 'words', 'journal', 'habits'].includes(activeScreen));
-          return (
-            <TouchableOpacity
-              key={tab.id}
-              onPress={() => {
-                if (tab.id === 'more') setMoreOpen(true);
-                else setActiveScreen(tab.id);
-              }}
-              style={styles.tabItem}
-            >
-              <Ionicons name={tab.icon} size={20} color={isActive ? theme.accent : theme.muted} />
-              <Text style={{ color: isActive ? theme.accent : theme.muted, fontSize: 10, fontWeight: '600', marginTop: 2 }}>
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      {/* Bottom Tab Bar (hidden while keyboard is open so inputs stay visible) */}
+      {keyboardHeight === 0 ? (
+        <View style={[styles.tabBar, { borderTopColor: theme.border, backgroundColor: theme.surface }]}>
+          {TABS.map((tab) => {
+            const isActive = tab.id === activeScreen || (tab.id === 'more' && !['dashboard', 'words', 'journal', 'habits'].includes(activeScreen));
+            return (
+              <TouchableOpacity
+                key={tab.id}
+                onPress={() => {
+                  if (tab.id === 'more') setMoreOpen(true);
+                  else setActiveScreen(tab.id);
+                }}
+                style={styles.tabItem}
+              >
+                <Ionicons name={tab.icon} size={20} color={isActive ? theme.accent : theme.muted} />
+                <Text style={{ color: isActive ? theme.accent : theme.muted, fontSize: 10, fontWeight: '600', marginTop: 2 }}>
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      ) : null}
 
       {/* More Sections Drawer */}
       <Modal visible={moreOpen} animationType="slide" transparent onRequestClose={() => setMoreOpen(false)}>
@@ -412,14 +475,21 @@ export default function App() {
         onClose={() => setSearchOpen(false)}
         onNavigate={setActiveScreen}
       />
-    </SafeAreaView>
+
+      <DivshiFloatingButton
+        theme={theme}
+        hideFab={keyboardHeight > 0}
+        onNavigate={setActiveScreen}
+        onRefresh={refreshAll}
+      />
+      </SafeAreaView>
+    </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  loadingContent: { alignItems: 'center' },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -446,6 +516,7 @@ const styles = StyleSheet.create({
   logoutBtn: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
   drawerItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderBottomWidth: 1 },
   loginContainer: { flex: 1, justifyContent: 'center', padding: 20 },
+  loginScrollContent: { flexGrow: 1, justifyContent: 'center', padding: 20 },
   loginCard: {
     borderRadius: 24,
     borderWidth: 1,
@@ -453,8 +524,6 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   loginHeader: { alignItems: 'center', marginBottom: 28 },
-  loginTitle: { fontSize: 28, fontWeight: '700', letterSpacing: -0.5 },
-  loginSubtitle: { fontSize: 14, marginTop: 4 },
   form: { gap: 16 },
   field: { gap: 6 },
   label: { fontSize: 12, fontWeight: '600' },

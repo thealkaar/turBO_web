@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, Sparkles, Lock } from 'lucide-react';
+import { X, Sparkles, Lock, ImagePlus } from 'lucide-react';
 import { api } from '../api';
 
 const CAPTURE_MODES = [
@@ -21,10 +21,38 @@ export function QuickCaptureModal({ open, onClose, onSaved }) {
   const [tags, setTags] = useState('');
   const [isPrivate, setIsPrivate] = useState(false);
   const [vaultPin, setVaultPin] = useState('');
+  const [photos, setPhotos] = useState([]);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   if (!open) return null;
+
+  async function handlePhotoSelect(e) {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    setUploadingPhoto(true);
+    setError('');
+    try {
+      const uploaded = [];
+      for (const file of files.slice(0, 4)) {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error('Could not read selected image.'));
+          reader.readAsDataURL(file);
+        });
+        const saved = await api.uploadPhoto({ dataUrl, originalName: file.name });
+        uploaded.push(saved);
+      }
+      setPhotos((prev) => [...prev, ...uploaded].slice(0, 6));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUploadingPhoto(false);
+      e.target.value = '';
+    }
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -35,6 +63,14 @@ export function QuickCaptureModal({ open, onClose, onSaved }) {
       if (mode.id === 'task') {
         await api.createTask({ title: title.trim(), notes: body.trim(), priority: 'medium' });
       } else {
+        const metadata =
+          mode.module === 'goals'
+            ? { progress: 0, horizon: 'short-term' }
+            : mode.module === 'entertainment'
+            ? { rating: 5 }
+            : {};
+        if (photos.length > 0) metadata.photos = photos;
+
         await api.createEntry({
           module: mode.module,
           subtype: mode.subtype,
@@ -44,7 +80,7 @@ export function QuickCaptureModal({ open, onClose, onSaved }) {
           tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
           is_private: isPrivate,
           vaultPin: isPrivate ? vaultPin : undefined,
-          metadata: mode.module === 'goals' ? { progress: 0, horizon: 'short-term' } : mode.module === 'entertainment' ? { rating: 5 } : {},
+          metadata,
         });
       }
       setTitle('');
@@ -53,6 +89,7 @@ export function QuickCaptureModal({ open, onClose, onSaved }) {
       setTags('');
       setIsPrivate(false);
       setVaultPin('');
+      setPhotos([]);
       onSaved?.();
       onClose();
     } catch (err) {
@@ -144,28 +181,63 @@ export function QuickCaptureModal({ open, onClose, onSaved }) {
           )}
 
           {mode.id !== 'task' && (
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <label className="inline-flex cursor-pointer items-center gap-2 text-xs" style={{ color: 'var(--muted)' }}>
-                <input
-                  type="checkbox"
-                  checked={isPrivate}
-                  onChange={(e) => setIsPrivate(e.target.checked)}
-                  className="accent-amber-500"
-                />
-                <Lock className="h-3.5 w-3.5" />
-                Encrypt with Vault PIN
-              </label>
+            <div className="space-y-2 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs" style={{ color: 'var(--muted)' }}>
+                  <input
+                    type="checkbox"
+                    checked={isPrivate}
+                    onChange={(e) => setIsPrivate(e.target.checked)}
+                    className="accent-amber-500"
+                  />
+                  <Lock className="h-3.5 w-3.5" />
+                  Encrypt with Vault PIN
+                </label>
 
-              {isPrivate && (
-                <input
-                  type="password"
-                  value={vaultPin}
-                  onChange={(e) => setVaultPin(e.target.value)}
-                  placeholder="Vault PIN"
-                  className="rounded-lg border bg-transparent px-2.5 py-1 text-xs outline-none"
-                  style={{ borderColor: 'var(--border)' }}
-                  required
-                />
+                <label
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition hover:border-amber-500/50"
+                  style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}
+                >
+                  <ImagePlus className="h-3.5 w-3.5" />
+                  {uploadingPhoto ? 'Uploading...' : 'Attach photo'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handlePhotoSelect}
+                    className="hidden"
+                    disabled={uploadingPhoto}
+                  />
+                </label>
+
+                {isPrivate && (
+                  <input
+                    type="password"
+                    value={vaultPin}
+                    onChange={(e) => setVaultPin(e.target.value)}
+                    placeholder="Vault PIN"
+                    className="rounded-lg border bg-transparent px-2.5 py-1 text-xs outline-none"
+                    style={{ borderColor: 'var(--border)' }}
+                    required
+                  />
+                )}
+              </div>
+
+              {photos.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {photos.map((p, idx) => (
+                    <div key={p.id || idx} className="relative h-14 w-14 overflow-hidden rounded-lg border" style={{ borderColor: 'var(--border)' }}>
+                      <img src={p.url} alt={p.name || 'Attachment'} className="h-full w-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => setPhotos((prev) => prev.filter((_, i) => i !== idx))}
+                        className="absolute right-0.5 top-0.5 rounded-full bg-black/70 p-0.5 text-white"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           )}

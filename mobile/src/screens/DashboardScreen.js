@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { mobileApi } from '../api';
@@ -7,6 +7,7 @@ export function DashboardScreen({ data, theme, onRefresh, onNavigate, refreshing
   const [newTask, setNewTask] = useState('');
   const [reflection, setReflection] = useState('');
   const [savedMsg, setSavedMsg] = useState('');
+  const scrollRef = useRef(null);
 
   const tasks = data?.tasks || [];
   const habits = data?.habits || [];
@@ -55,8 +56,11 @@ export function DashboardScreen({ data, theme, onRefresh, onNavigate, refreshing
 
   return (
     <ScrollView
+      ref={scrollRef}
       style={{ flex: 1 }}
       contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="interactive"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />}
     >
       <Text style={[styles.dateLabel, { color: theme.accent }]}>{todayStr.toUpperCase()}</Text>
@@ -135,6 +139,7 @@ export function DashboardScreen({ data, theme, onRefresh, onNavigate, refreshing
         <TextInput
           value={reflection}
           onChangeText={setReflection}
+          onFocus={() => setTimeout(() => scrollRef.current?.scrollTo?.({ y: 260, animated: true }), 150)}
           placeholder="How did today feel?"
           placeholderTextColor={theme.muted}
           multiline
@@ -219,7 +224,7 @@ export function DashboardScreen({ data, theme, onRefresh, onNavigate, refreshing
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, paddingBottom: 40 },
+  container: { padding: 16, paddingBottom: 120 },
   dateLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 1.5 },
   heading: { fontSize: 24, fontWeight: '700', marginTop: 4, marginBottom: 16 },
   card: { borderRadius: 18, borderWidth: 1, padding: 16, marginBottom: 14 },

@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Alert, Share } from 'react-native';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+  StyleSheet,
+  Alert,
+  Share,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { mobileApi, getServerUrl, setServerUrl } from '../api';
 import { EntryCard } from '../components/EntryCard';
@@ -44,8 +53,12 @@ export function OnThisDayScreen({ theme }) {
 
 export function AssistantScreen({ theme }) {
   const [question, setQuestion] = useState('');
+  const [modeLabel, setModeLabel] = useState('Divshi');
   const [messages, setMessages] = useState([
-    { role: 'assistant', text: 'Ask me about your goals, shayaris, movies, or project ideas.' },
+    {
+      role: 'assistant',
+      text: "Hey! I'm Divshi, your personal AI companion inside Alkaar. Ask me about your goals, shayaris, movies, habits, or memories.",
+    },
   ]);
   const [loading, setLoading] = useState(false);
 
@@ -57,6 +70,8 @@ export function AssistantScreen({ theme }) {
     setLoading(true);
     try {
       const res = await mobileApi.askAi(q);
+      if (res.mode === 'llm-rag') setModeLabel('LLM RAG');
+      else setModeLabel('Archive Search');
       setMessages((prev) => [...prev, { role: 'assistant', text: res.answer }]);
     } catch (err) {
       setMessages((prev) => [...prev, { role: 'assistant', text: err.message }]);
@@ -67,10 +82,19 @@ export function AssistantScreen({ theme }) {
 
   return (
     <View style={{ flex: 1, padding: 16 }}>
-      <Text style={[styles.heading, { color: theme.text }]}>Personal AI</Text>
+      <View style={styles.assistantHeaderRow}>
+        <Text style={[styles.heading, { color: theme.text }]}>Divshi AI</Text>
+        <View style={[styles.modeBadge, { backgroundColor: theme.accentSoft }]}>
+          <Text style={{ color: theme.accent, fontSize: 11, fontWeight: '600' }}>{modeLabel}</Text>
+        </View>
+      </View>
       <Text style={[styles.sub, { color: theme.muted }]}>Grounded in your private Alkaar archive.</Text>
 
-      <ScrollView style={[styles.chatBox, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+      <ScrollView
+        style={[styles.chatBox, { backgroundColor: theme.surface, borderColor: theme.border }]}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+      >
         {messages.map((m, i) => (
           <View
             key={i}
@@ -86,16 +110,17 @@ export function AssistantScreen({ theme }) {
             </Text>
           </View>
         ))}
-        {loading ? <Text style={{ color: theme.muted, fontSize: 12 }}>Searching...</Text> : null}
+        {loading ? <Text style={{ color: theme.muted, fontSize: 12 }}>Divshi is searching...</Text> : null}
       </ScrollView>
 
       <View style={styles.askRow}>
         <TextInput
           value={question}
           onChangeText={setQuestion}
-          placeholder="Ask about your shayaris, goals, movies..."
+          placeholder="Ask Divshi about your shayaris, goals, movies..."
           placeholderTextColor={theme.muted}
           style={[styles.askInput, { color: theme.text, borderColor: theme.border, backgroundColor: theme.surface }]}
+          onSubmitEditing={() => ask()}
         />
         <TouchableOpacity onPress={() => ask()} style={[styles.sendBtn, { backgroundColor: theme.accent }]}>
           <Ionicons name="send" size={18} color="#111" />
@@ -151,7 +176,12 @@ export function SettingsScreen({ theme, onServerChanged }) {
   }
 
   return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.container}>
+    <ScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="interactive"
+    >
       <Text style={[styles.heading, { color: theme.text }]}>Settings & Privacy</Text>
       <Text style={[styles.sub, { color: theme.muted }]}>Connect to your Alkaar server & manage Vault PIN.</Text>
 
@@ -202,8 +232,10 @@ export function SettingsScreen({ theme, onServerChanged }) {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, paddingBottom: 40 },
+  container: { padding: 16, paddingBottom: 120 },
   heading: { fontSize: 22, fontWeight: '700' },
+  assistantHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  modeBadge: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
   sub: { fontSize: 13, marginTop: 4, marginBottom: 14 },
   card: { borderRadius: 18, borderWidth: 1, padding: 16, marginBottom: 14 },
   cardTitle: { fontSize: 15, fontWeight: '700', marginBottom: 6 },

@@ -49,6 +49,12 @@ export const api = {
   timeline: () => request('/api/timeline'),
   onThisDay: () => request('/api/on-this-day'),
   askAi: (question) => request('/api/ai/ask', { method: 'POST', body: JSON.stringify({ question }) }),
+  divshiCommand: (command) => request('/api/ai/command', { method: 'POST', body: JSON.stringify({ command }) }),
+  uploadPhoto: ({ dataUrl, base64, mimeType, originalName }) =>
+    request('/api/uploads', {
+      method: 'POST',
+      body: JSON.stringify({ dataUrl, base64, mimeType, originalName }),
+    }),
   setupVaultPin: (pin) => request('/api/vault-lock/setup', { method: 'POST', body: JSON.stringify({ pin }) }),
   verifyVaultPin: (pin) => request('/api/vault-lock/verify', { method: 'POST', body: JSON.stringify({ pin }) }),
   exportAll: () => request('/api/export'),

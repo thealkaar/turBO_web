@@ -4,7 +4,6 @@ import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
-import android.content.SharedPreferences
 import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
@@ -18,10 +17,15 @@ class AlkaarWidgetConfigureActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val intent = intent
-        val extras = intent.extras
+        // Default to canceled if user backs out before saving.
+        setResult(Activity.RESULT_CANCELED)
+
+        val extras = intent?.extras
         if (extras != null) {
-            appWidgetId = extras.getInt(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+            appWidgetId = extras.getInt(
+                AppWidgetManager.EXTRA_APPWIDGET_ID,
+                AppWidgetManager.INVALID_APPWIDGET_ID
+            )
         }
 
         if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
@@ -41,11 +45,16 @@ class AlkaarWidgetConfigureActivity : Activity() {
             val serverUrl = serverUrlEdit.text.toString().trim()
             if (serverUrl.isNotEmpty()) {
                 prefs.edit().putString("server_url", serverUrl).apply()
-                
-                val resultValue = Intent()
-                resultValue.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+
+                // Render the widget immediately after configuration completes.
+                val appWidgetManager = AppWidgetManager.getInstance(this)
+                AlkaarWidgetProvider.updateWidget(this, appWidgetManager, appWidgetId)
+
+                val resultValue = Intent().apply {
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                }
                 setResult(Activity.RESULT_OK, resultValue)
-                
+
                 Toast.makeText(this, "Widget configured", Toast.LENGTH_SHORT).show()
                 finish()
             } else {

@@ -5,18 +5,30 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#111110"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.alkaar.lifeos"
     },
     "android": {
       "package": "com.alkaar.lifeos",
+      "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "backgroundColor": "#111110"
       }
     },
     "plugins": [
       "./plugins/withAndroidWidget"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "8ecfa6a6-2ade-4a5a-9467-fa91bb0ad7ba"
+      }
+    },
+    "owner": "arpitbuild"
   }
 }

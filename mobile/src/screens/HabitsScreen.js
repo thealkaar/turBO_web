@@ -36,7 +36,12 @@ export function HabitsScreen({ theme }) {
   const routines = ['morning', 'night', 'anytime'];
 
   return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.container}>
+    <ScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="interactive"
+    >
       <Text style={[styles.heading, { color: theme.text }]}>Habits & Routines</Text>
       <Text style={[styles.sub, { color: theme.muted }]}>Daily discipline, streaks, and routines.</Text>
 
@@ -102,7 +107,7 @@ export function HabitsScreen({ theme }) {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, paddingBottom: 40 },
+  container: { padding: 16, paddingBottom: 120 },
   heading: { fontSize: 22, fontWeight: '700' },
   sub: { fontSize: 13, marginTop: 4, marginBottom: 14 },
   card: { borderRadius: 18, borderWidth: 1, padding: 16, marginBottom: 14 },

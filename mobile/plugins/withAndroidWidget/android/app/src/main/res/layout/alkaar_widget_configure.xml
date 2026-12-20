@@ -40,7 +40,7 @@
         android:id="@+id/configure_save_btn"
         android:layout_width="match_parent"
         android:layout_height="48dp"
-        android:text="Save & Add Widget"
+        android:text="Save &amp; Add Widget"
         android:textSize="16sp"
         android:textColor="#111111"
         android:backgroundTint="#E2A856" />

@@ -1,4 +1,4 @@
-const { withAndroidManifest, withDangerousMod } = require('@expo/config-plugins');
+const { withAndroidManifest, withDangerousMod, withMainApplication } = require('@expo/config-plugins');
 const fs = require('fs');
 const path = require('path');
 
@@ -6,20 +6,11 @@ function withAndroidWidget(config) {
   config = withAndroidManifest(config, (config) => {
     const manifest = config.modResults;
 
-    if (!manifest.manifest['uses-permission']) {
-      manifest.manifest['uses-permission'] = [];
-    }
-
-    const hasWidgetPermission = manifest.manifest['uses-permission'].some(
-      (p) => p.$['android:name'] === 'android.permission.BIND_APPWIDGET'
-    );
-
-    if (!hasWidgetPermission) {
-      manifest.manifest['uses-permission'].push({
-        $: {
-          'android:name': 'android.permission.BIND_APPWIDGET',
-        },
-      });
+    // Note: BIND_APPWIDGET is a signature/system permission and should not be requested by normal apps.
+    if (manifest.manifest['uses-permission']) {
+      manifest.manifest['uses-permission'] = manifest.manifest['uses-permission'].filter(
+        (p) => p.$?.['android:name'] !== 'android.permission.BIND_APPWIDGET'
+      );
     }
 
     const application = manifest.manifest.application[0];
@@ -27,37 +18,40 @@ function withAndroidWidget(config) {
       application.receiver = [];
     }
 
-    const hasWidgetReceiver = application.receiver.some(
+    const existingReceiver = application.receiver.find(
       (r) => r.$['android:name'] === 'com.alkaar.lifeos.widget.AlkaarWidgetProvider'
     );
 
-    if (!hasWidgetReceiver) {
-      application.receiver.push({
-        $: {
-          'android:name': 'com.alkaar.lifeos.widget.AlkaarWidgetProvider',
-          'android:exported': 'true',
-          'android:label': '@string/widget_name',
+    const receiverDef = {
+      $: {
+        'android:name': 'com.alkaar.lifeos.widget.AlkaarWidgetProvider',
+        'android:exported': 'true',
+        'android:label': '@string/widget_name',
+      },
+      'intent-filter': [
+        {
+          action: [
+            { $: { 'android:name': 'android.appwidget.action.APPWIDGET_UPDATE' } },
+            { $: { 'android:name': 'com.alkaar.lifeos.QUICK_CAPTURE' } },
+            { $: { 'android:name': 'com.alkaar.lifeos.REFRESH_WIDGET' } },
+            { $: { 'android:name': 'com.alkaar.lifeos.UPDATE_WIDGET_DATA' } },
+          ],
         },
-        'intent-filter': [
-          {
-            action: [
-              {
-                $: {
-                  'android:name': 'android.appwidget.action.APPWIDGET_UPDATE',
-                },
-              },
-            ],
+      ],
+      'meta-data': [
+        {
+          $: {
+            'android:name': 'android.appwidget.provider',
+            'android:resource': '@xml/alkaar_widget_info',
           },
-        ],
-        'meta-data': [
-          {
-            $: {
-              'android:name': 'android.appwidget.provider',
-              'android:resource': '@xml/alkaar_widget_info',
-            },
-          },
-        ],
-      });
+        },
+      ],
+    };
+
+    if (existingReceiver) {
+      Object.assign(existingReceiver, receiverDef);
+    } else {
+      application.receiver.push(receiverDef);
     }
 
     if (!application.activity) {
@@ -73,7 +67,7 @@ function withAndroidWidget(config) {
         $: {
           'android:name': 'com.alkaar.lifeos.widget.AlkaarWidgetConfigureActivity',
           'android:exported': 'true',
-          'android:theme': '@android:style/Theme.Translucent.NoTitleBar',
+          'android:theme': '@android:style/Theme.DeviceDefault.NoActionBar',
         },
         'intent-filter': [
           {
@@ -92,6 +86,34 @@ function withAndroidWidget(config) {
     return config;
   });
 
+  config = withMainApplication(config, (config) => {
+    let contents = config.modResults.contents;
+    const importLine = 'import com.alkaar.lifeos.widget.AlkaarWidgetPackage';
+    if (!contents.includes(importLine)) {
+      contents = contents.replace(
+        /package\s+[\w.]+\s*\n/,
+        (match) => `${match}\n${importLine}\n`
+      );
+    }
+
+    if (!contents.includes('AlkaarWidgetPackage()')) {
+      if (contents.includes('PackageList(this).packages.apply {')) {
+        contents = contents.replace(
+          'PackageList(this).packages.apply {',
+          'PackageList(this).packages.apply {\n              add(AlkaarWidgetPackage())'
+        );
+      } else if (contents.includes('PackageList(this).packages')) {
+        contents = contents.replace(
+          'PackageList(this).packages',
+          'PackageList(this).packages.apply { add(AlkaarWidgetPackage()) }'
+        );
+      }
+    }
+
+    config.modResults.contents = contents;
+    return config;
+  });
+
   config = withDangerousMod(config, [
     'android',
     async (config) => {
@@ -104,7 +126,7 @@ function withAndroidWidget(config) {
       }
 
       const srcDir = path.join(androidDir, 'app', 'src', 'main');
-      
+
       const dirsToCopy = [
         { src: path.join(pluginDir, 'app', 'src', 'main', 'java'), dest: path.join(srcDir, 'java') },
         { src: path.join(pluginDir, 'app', 'src', 'main', 'res'), dest: path.join(srcDir, 'res') },

@@ -7,12 +7,14 @@ import {
   TouchableOpacity,
   ScrollView,
   Switch,
+  Image,
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { mobileApi } from '../api';
+import { useKeyboardHeight } from '../hooks/useKeyboardHeight';
 
 const MODES = [
   { id: 'task', label: 'Task', module: 'task', subtype: 'task' },
@@ -33,8 +35,18 @@ export function QuickCaptureModal({ visible, theme, onClose, onSaved }) {
   const [tags, setTags] = useState('');
   const [isPrivate, setIsPrivate] = useState(false);
   const [vaultPin, setVaultPin] = useState('');
+  const [photoUrl, setPhotoUrl] = useState('');
+  const [photos, setPhotos] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const keyboardHeight = useKeyboardHeight();
+
+  function addPhotoUrl() {
+    const cleaned = photoUrl.trim();
+    if (!cleaned) return;
+    setPhotos((prev) => [...prev, { id: `${Date.now()}`, url: cleaned, name: 'Attached photo' }].slice(0, 6));
+    setPhotoUrl('');
+  }
 
   async function handleSave() {
     if (!title.trim()) return;
@@ -44,6 +56,14 @@ export function QuickCaptureModal({ visible, theme, onClose, onSaved }) {
       if (mode.id === 'task') {
         await mobileApi.createTask({ title: title.trim(), notes: body.trim() });
       } else {
+        const metadata =
+          mode.module === 'goals'
+            ? { progress: 0 }
+            : mode.module === 'entertainment'
+            ? { rating: 5 }
+            : {};
+        if (photos.length > 0) metadata.photos = photos;
+
         await mobileApi.createEntry({
           module: mode.module,
           subtype: mode.subtype,
@@ -53,12 +73,7 @@ export function QuickCaptureModal({ visible, theme, onClose, onSaved }) {
           tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
           is_private: isPrivate,
           vaultPin: isPrivate ? vaultPin : undefined,
-          metadata:
-            mode.module === 'goals'
-              ? { progress: 0 }
-              : mode.module === 'entertainment'
-              ? { rating: 5 }
-              : {},
+          metadata,
         });
       }
       setTitle('');
@@ -67,6 +82,8 @@ export function QuickCaptureModal({ visible, theme, onClose, onSaved }) {
       setTags('');
       setIsPrivate(false);
       setVaultPin('');
+      setPhotoUrl('');
+      setPhotos([]);
       onSaved?.();
       onClose();
     } catch (err) {
@@ -80,9 +97,13 @@ export function QuickCaptureModal({ visible, theme, onClose, onSaved }) {
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.backdrop}
+        style={[
+          styles.backdrop,
+          Platform.OS === 'android' && keyboardHeight > 0 && { paddingTop: 32, paddingBottom: 12 },
+        ]}
       >
         <View style={[styles.sheet, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
             <View style={styles.headerTitle}>
               <Ionicons name="sparkles" size={18} color={theme.accent} />
@@ -151,6 +172,36 @@ export function QuickCaptureModal({ visible, theme, onClose, onSaved }) {
                 />
               </View>
 
+              <View style={styles.photoRow}>
+                <TextInput
+                  value={photoUrl}
+                  onChangeText={setPhotoUrl}
+                  placeholder="Attach photo URL (optional)"
+                  placeholderTextColor={theme.muted}
+                  autoCapitalize="none"
+                  style={[styles.photoInput, { color: theme.text, borderColor: theme.border }]}
+                />
+                <TouchableOpacity onPress={addPhotoUrl} style={[styles.photoAddBtn, { backgroundColor: theme.surface2, borderColor: theme.border }]}>
+                  <Ionicons name="image-outline" size={18} color={theme.accent} />
+                </TouchableOpacity>
+              </View>
+
+              {photos.length > 0 ? (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+                  {photos.map((p, idx) => (
+                    <View key={p.id || idx} style={styles.thumbWrap}>
+                      <Image source={{ uri: p.url }} style={styles.thumb} />
+                      <TouchableOpacity
+                        onPress={() => setPhotos((prev) => prev.filter((_, i) => i !== idx))}
+                        style={styles.thumbRemove}
+                      >
+                        <Ionicons name="close" size={12} color="#fff" />
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                </ScrollView>
+              ) : null}
+
               <View style={styles.privateRow}>
                 <View style={styles.privateLabel}>
                   <Ionicons name="lock-closed-outline" size={16} color={theme.muted} />
@@ -185,6 +236,7 @@ export function QuickCaptureModal({ visible, theme, onClose, onSaved }) {
           >
             <Text style={styles.saveBtnText}>{saving ? 'Saving...' : 'Save to Alkaar'}</Text>
           </TouchableOpacity>
+          </ScrollView>
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -202,7 +254,8 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     borderWidth: 1,
     padding: 20,
-    paddingBottom: 32,
+    paddingBottom: 28,
+    maxHeight: '88%',
   },
   header: {
     flexDirection: 'row',
@@ -278,5 +331,42 @@ const styles = StyleSheet.create({
     color: '#111',
     fontWeight: '700',
     fontSize: 14,
+  },
+  photoRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 10,
+  },
+  photoInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    fontSize: 13,
+  },
+  photoAddBtn: {
+    width: 42,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  thumbWrap: {
+    position: 'relative',
+    marginRight: 8,
+  },
+  thumb: {
+    width: 56,
+    height: 56,
+    borderRadius: 10,
+  },
+  thumbRemove: {
+    position: 'absolute',
+    top: 2,
+    right: 2,
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    borderRadius: 999,
+    padding: 2,
   },
 });

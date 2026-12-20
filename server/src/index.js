@@ -7,13 +7,48 @@ import { fileURLToPath } from 'node:url';
 import { createStore } from './db/store.js';
 import { createToken, authMiddleware } from './utils/auth.js';
 import { hashSecret, verifySecret } from './utils/crypto.js';
+import { askDivshi } from './utils/divshi.js';
+import { runDivshiCommand } from './utils/divshiCommands.js';
+import { getAiConfig } from './utils/aiConfig.js';
+import { ensureUploadsDir, resolveUploadPath, saveBase64Image } from './utils/uploads.js';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 4000;
 const CLIENT_DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
 
-app.use(cors());
-app.use(express.json({ limit: '5mb' }));
+ensureUploadsDir();
+
+const allowedOrigins = process.env.CORS_ORIGINS
+  ? process.env.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
+  : null;
+
+app.use(
+  cors(
+    allowedOrigins
+      ? { origin: allowedOrigins, credentials: true }
+      : undefined
+  )
+);
+app.use(express.json({ limit: '12mb' }));
+
+const rateBuckets = new Map();
+function createRateLimit({ windowMs = 15 * 60 * 1000, max = 30 } = {}) {
+  return (req, res, next) => {
+    const key = `${req.ip || 'unknown'}:${req.path}`;
+    const now = Date.now();
+    const bucket = rateBuckets.get(key);
+    if (!bucket || bucket.resetAt <= now) {
+      rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+      return next();
+    }
+    bucket.count += 1;
+    if (bucket.count > max) {
+      return res.status(429).json({ error: 'Too many attempts. Please try again later.' });
+    }
+    return next();
+  };
+}
+const authRateLimit = createRateLimit({ windowMs: 15 * 60 * 1000, max: 30 });
 
 const store = await createStore();
 
@@ -21,7 +56,7 @@ app.get('/api/health', async (_req, res) => {
   res.json({ ok: true, mode: store.mode, timestamp: new Date().toISOString() });
 });
 
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', authRateLimit, async (req, res) => {
   const { passcode } = req.body || {};
   if (!passcode) return res.status(400).json({ error: 'Passcode is required.' });
   const profile = await store.getProfile();
@@ -35,7 +70,7 @@ app.post('/api/auth/login', async (req, res) => {
   res.json({ token, user: { name: profile.name, spaceName: profile.spaceName } });
 });
 
-app.post('/api/auth/setup', async (req, res) => {
+app.post('/api/auth/setup', authRateLimit, async (req, res) => {
   const { passcode, name, spaceName, tagline } = req.body || {};
   if (!passcode || String(passcode).length < 4) {
     return res.status(400).json({ error: 'Passcode must be at least 4 characters.' });
@@ -66,7 +101,8 @@ function protectedRoute(handler) {
 }
 
 app.get('/api/profile', authMiddleware, protectedRoute(async (_req, res) => {
-  res.json(await store.getProfile());
+  const { passcodeHash: _hidden, ...safeProfile } = await store.getProfile();
+  res.json(safeProfile);
 }));
 
 app.post('/api/vault-lock/setup', authMiddleware, protectedRoute(async (req, res) => {
@@ -77,7 +113,7 @@ app.post('/api/vault-lock/setup', authMiddleware, protectedRoute(async (req, res
   res.json(await store.setupVaultPin(String(pin)));
 }));
 
-app.post('/api/vault-lock/verify', authMiddleware, protectedRoute(async (req, res) => {
+app.post('/api/vault-lock/verify', authMiddleware, authRateLimit, protectedRoute(async (req, res) => {
   const { pin } = req.body || {};
   const valid = await store.verifyVaultPin(String(pin || ''));
   res.json({ valid });
@@ -197,69 +233,49 @@ app.get('/api/on-this-day', authMiddleware, protectedRoute(async (_req, res) => 
   res.json(await store.getOnThisDay());
 }));
 
+app.post('/api/uploads', authMiddleware, protectedRoute(async (req, res) => {
+  try {
+    const saved = saveBase64Image(req.body || {});
+    res.status(201).json(saved);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+}));
+
+app.get('/api/uploads/:filename', (req, res) => {
+  const filePath = resolveUploadPath(req.params.filename);
+  if (!filePath) return res.status(404).json({ error: 'Image not found.' });
+  res.sendFile(filePath);
+});
+
+app.post('/api/ai/command', authMiddleware, protectedRoute(async (req, res) => {
+  const command = String(req.body?.command || req.body?.question || '').trim();
+  if (!command) return res.status(400).json({ error: 'Command is required.' });
+
+  const reply = await runDivshiCommand({ command, store });
+  res.json(reply);
+}));
+
 app.post('/api/ai/ask', authMiddleware, protectedRoute(async (req, res) => {
   const question = String(req.body?.question || '').trim();
   if (!question) return res.status(400).json({ error: 'Question is required.' });
 
-  const qLower = question.toLowerCase();
-  const stopWords = new Set(['what', 'which', 'show', 'me', 'my', 'all', 'the', 'about', 'for', 'have', 'i', 'were', 'did', 'in', 'on', 'a', 'an', 'to', 'of', 'is', 'are']);
-  const keywords = qLower.split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !stopWords.has(w));
+  const [entries, tasks, habits, profile] = await Promise.all([
+    store.listEntries(),
+    store.listTasks(),
+    store.listHabits(),
+    store.getProfile(),
+  ]);
 
-  const allEntries = await store.listEntries();
-  const tasks = await store.listTasks();
-
-  const scored = allEntries
-    .map((e) => {
-      const hay = `${e.module} ${e.subtype} ${e.title} ${e.body} ${(e.tags || []).join(' ')} ${e.mood || ''}`.toLowerCase();
-      let score = 0;
-      for (const kw of keywords) {
-        if (hay.includes(kw)) score += 2;
-        if (e.module.includes(kw) || e.subtype.includes(kw)) score += 3;
-      }
-      if (qLower.includes('shayari') && e.subtype === 'shayari') score += 5;
-      if (qLower.includes('movie') && e.subtype === 'movie') score += 5;
-      if (qLower.includes('song') && e.subtype === 'song') score += 5;
-      if (qLower.includes('goal') && e.module === 'goals') score += 5;
-      if (qLower.includes('idea') && (e.subtype === 'idea' || e.module === 'vault')) score += 4;
-      return { entry: e, score };
-    })
-    .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 6);
-
-  const matchedTasks = tasks.filter((t) =>
-    keywords.some((kw) => `${t.title} ${t.notes}`.toLowerCase().includes(kw)) ||
-    (qLower.includes('achieve') && t.completed) ||
-    qLower.includes('task')
-  );
-
-  let answer = '';
-  if (scored.length === 0 && matchedTasks.length === 0) {
-    answer = `I searched your Alkaar universe for "${question}", but didn't find matching public entries yet. Try adding more notes, shayaris, goals, or movies—or ask about your goals, shayaris, movies, or ideas.`;
-  } else {
-    const parts = [];
-    if (scored.length > 0) {
-      parts.push(`Here is what I found in your personal archive (${scored.length} matching ${scored.length === 1 ? 'entry' : 'entries'}):`);
-      for (const { entry } of scored) {
-        const preview = entry.locked ? '[Locked private entry]' : entry.body.slice(0, 140).replace(/\n/g, ' ');
-        parts.push(`• [${entry.module} · ${entry.subtype}] ${entry.title}${preview ? ` — "${preview}${entry.body.length > 140 ? '…' : ''}"` : ''}`);
-      }
-    }
-    if (matchedTasks.length > 0) {
-      parts.push(`\nRelated tasks (${matchedTasks.length}):`);
-      for (const t of matchedTasks.slice(0, 4)) {
-        parts.push(`• ${t.completed ? '✓' : '○'} ${t.title}`);
-      }
-    }
-    answer = parts.join('\n');
-  }
-
-  res.json({
+  const reply = await askDivshi({
     question,
-    answer,
-    sources: scored.map((s) => s.entry),
-    tasks: matchedTasks.slice(0, 4),
+    entries,
+    tasks,
+    habits,
+    userName: profile?.name,
   });
+
+  res.json(reply);
 }));
 
 app.get('/api/export', authMiddleware, protectedRoute(async (_req, res) => {
@@ -279,5 +295,6 @@ if (existsSync(path.join(CLIENT_DIST, 'index.html'))) {
 }
 
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`[alkaar] API server running on http://localhost:${PORT} (mode: ${store.mode})`);
+  const ai = getAiConfig();
+  console.log(`[alkaar] API server running on http://localhost:${PORT} (mode: ${store.mode}, divshi: ${ai ? `${ai.provider}/${ai.model}` : 'archive-search'})`);
 });

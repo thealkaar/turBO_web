@@ -5,6 +5,7 @@ import Constants from 'expo-constants';
 const STORAGE_KEY = 'alkaar_server_url';
 const TOKEN_KEY = 'alkaar_token';
 const ANDROID_EMULATOR_URL = 'http://10.0.2.2:4000';
+const CONFIGURED_BASE_URL = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, '') || null;
 
 function getMetroHostUrl() {
   const hostUri = Constants.expoConfig?.hostUri;
@@ -20,6 +21,7 @@ function getMetroHostUrl() {
 
 const METRO_HOST_URL = getMetroHostUrl();
 const DEFAULT_BASE_URL =
+  CONFIGURED_BASE_URL ||
   METRO_HOST_URL ||
   Platform.select({
     android: ANDROID_EMULATOR_URL,
@@ -36,9 +38,11 @@ export async function getServerUrl() {
   const shouldReplaceEmulatorUrl =
     Platform.OS === 'android' &&
     normalizedSaved === ANDROID_EMULATOR_URL &&
-    METRO_HOST_URL;
+    (CONFIGURED_BASE_URL || METRO_HOST_URL);
 
-  cachedBaseUrl = shouldReplaceEmulatorUrl ? METRO_HOST_URL : normalizedSaved || DEFAULT_BASE_URL;
+  cachedBaseUrl = shouldReplaceEmulatorUrl
+    ? CONFIGURED_BASE_URL || METRO_HOST_URL
+    : normalizedSaved || DEFAULT_BASE_URL;
   if (shouldReplaceEmulatorUrl) {
     await AsyncStorage.setItem(STORAGE_KEY, cachedBaseUrl);
   }
@@ -102,6 +106,18 @@ export const mobileApi = {
   timeline: () => request('/api/timeline'),
   onThisDay: () => request('/api/on-this-day'),
   askAi: (question) => request('/api/ai/ask', { method: 'POST', body: JSON.stringify({ question }) }),
+  divshiCommand: (command) => request('/api/ai/command', { method: 'POST', body: JSON.stringify({ command }) }),
+  uploadPhoto: ({ dataUrl, base64, mimeType, originalName }) =>
+    request('/api/uploads', {
+      method: 'POST',
+      body: JSON.stringify({ dataUrl, base64, mimeType, originalName }),
+    }),
+  resolvePhotoUrl: async (url) => {
+    if (!url) return '';
+    if (/^https?:\/\//i.test(url) || url.startsWith('data:')) return url;
+    const baseUrl = await getServerUrl();
+    return `${baseUrl}${url.startsWith('/') ? '' : '/'}${url}`;
+  },
   setupVaultPin: (pin) => request('/api/vault-lock/setup', { method: 'POST', body: JSON.stringify({ pin }) }),
   verifyVaultPin: (pin) => request('/api/vault-lock/verify', { method: 'POST', body: JSON.stringify({ pin }) }),
   exportAll: () => request('/api/export'),

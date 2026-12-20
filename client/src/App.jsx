@@ -27,6 +27,7 @@ import { HabitsPage } from './pages/HabitsPage';
 import { TimelinePage, OnThisDayPage, AssistantPage, PrivacyExportPage } from './pages/SpecialViews';
 import { QuickCaptureModal } from './components/QuickCaptureModal';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
+import { DivshiFloatingButton } from './components/DivshiFloatingButton';
 
 const NAV_SECTIONS = [
   { id: 'dashboard', label: '01. My Day', icon: LayoutDashboard },
@@ -42,7 +43,7 @@ const NAV_SECTIONS = [
 const SPECIAL_VIEWS = [
   { id: 'timeline', label: 'Life Timeline', icon: Clock },
   { id: 'on-this-day', label: 'On This Day', icon: History },
-  { id: 'assistant', label: 'Personal AI', icon: Bot },
+  { id: 'assistant', label: 'Divshi AI', icon: Bot },
   { id: 'privacy', label: 'Privacy & Backup', icon: Shield },
 ];
 
@@ -76,8 +77,7 @@ function LoginScreen({ onLogin, onSetup }) {
     <div className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-md rounded-2xl border p-8" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}>
         <div className="text-center mb-8">
-          <div className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--accent)' }}>Alkaar</div>
-          <div className="text-sm mt-1" style={{ color: 'var(--muted)' }}>Ek Sachha Saathi</div>
+          <img src="/logo.png" alt="Alkaar" className="mx-auto h-36 w-36 rounded-2xl object-cover" />
         </div>
 
         {mode === 'login' ? (
@@ -218,10 +218,41 @@ export default function App() {
   }
 
   async function handleLogout() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore speech synthesis errors
+      }
+    }
     api.clearToken();
     setAuthenticated(false);
     setDashboardData(null);
+    setCaptureOpen(false);
+    setSearchOpen(false);
+    setSidebarOpen(false);
   }
+
+  useEffect(() => {
+    if (!authenticated) return undefined;
+
+    function lockOnLeave() {
+      handleLogout();
+    }
+
+    function handleVisibilityChange() {
+      if (document.hidden) {
+        lockOnLeave();
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', lockOnLeave);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', lockOnLeave);
+    };
+  }, [authenticated]);
 
   async function loadDashboard() {
     try {
@@ -280,11 +311,9 @@ export default function App() {
 
   if (checkingAuth) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="flex items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-transparent border-t-amber-500" />
-          <span style={{ color: 'var(--muted)' }}>Loading Alkaar...</span>
-        </div>
+      <div className="brand-splash" role="status" aria-label="Loading Alkaar">
+        <img src="/logo.png" alt="" className="brand-splash-logo" />
+        <div className="h-7 w-7 animate-spin rounded-full border-2 border-white/15 border-t-amber-400" aria-hidden="true" />
       </div>
     );
   }
@@ -316,7 +345,7 @@ export default function App() {
               Alkaar
             </div>
             <div className="text-[11px]" style={{ color: 'var(--muted)' }}>
-              Ek Sachha Saathi
+              A Place of Mine
             </div>
           </div>
           <button onClick={() => setSidebarOpen(false)} className="rounded-lg p-1 lg:hidden">
@@ -461,6 +490,11 @@ export default function App() {
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
         onNavigate={setActivePage}
+      />
+
+      <DivshiFloatingButton
+        onNavigate={setActivePage}
+        onRefresh={triggerRefresh}
       />
     </div>
   );
