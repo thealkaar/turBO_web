@@ -13,6 +13,14 @@ Alkaar is a personal life operating system for organizing goals, journal entries
 - **Divshi — Personal AI Assistant** (uses OpenAI-compatible LLM RAG when `AI_API_KEY` is configured, with smart local archive search fallback)
 - Vault PIN setup and AES-256-GCM private-entry encryption
 - Full JSON data export
+
+### 📱 12. Cross-Platform Experience
+
+Access turBO across different devices.
+
+- Responsive React web application
+- Installable Progressive Web App (PWA)
+- Expo React Native mobile companion
 - Light and dark themes
 - Installable progressive web app
 - Expo mobile companion app with Android home-screen widget
@@ -37,28 +45,41 @@ Alkaar is a personal life operating system for organizing goals, journal entries
 - Docker Desktop (optional, for PostgreSQL)
 - Expo Go or an Android/iOS emulator (optional, for the mobile app)
 
-## Installation
+### 2. Install Dependencies
 
-Install dependencies for each package:
+Install dependencies for the root project and individual applications.
 
 ```bash
+# Root dependencies
 npm install
+
+# Backend dependencies
 npm install --prefix server
+
+# Web dependencies
 npm install --prefix client
+
+# Mobile dependencies
 npm install --prefix mobile
 ```
 
-On Windows, run the commands from PowerShell in the project root.
+### 3. Configure Environment Variables
 
-## Environment Configuration
+Create a `.env` file inside the `server` directory.
 
-Copy the server example environment file:
+**Windows PowerShell**
 
-```bash
+```powershell
 Copy-Item server/.env.example server/.env
 ```
 
-Available settings:
+**Linux / macOS**
+
+```bash
+cp server/.env.example server/.env
+```
+
+Configure the following variables:
 
 ```dotenv
 PORT=4000
@@ -80,11 +101,15 @@ Start both the API and web development server:
 npm run dev
 ```
 
-- Web app: http://localhost:5173
-- API: http://localhost:4000
-- Health check: http://localhost:4000/api/health
+Once running, access:
 
-Useful root commands:
+| Service | URL |
+|---------|-----|
+| Web Application | http://localhost:5173 |
+| Backend API | http://localhost:4000 |
+| API Health Check | http://localhost:4000/api/health |
+
+### Available Commands
 
 ```bash
 npm run dev     # Start API and Vite client
@@ -123,7 +148,11 @@ docker compose up -d postgres
 
 Docker initializes `server/db/schema.sql`. Then set `DATABASE_URL` in `server/.env` and restart the server.
 
-## Data Storage and Privacy
+> ⚠️ **Warning:** The `-v` option removes the associated Docker volumes and can permanently delete stored database data.
+
+---
+
+## 🔐 Data Storage & Privacy
 
 By default, application data is stored in `server/data/alkaar-db.json` and uploaded photos in `server/data/uploads/`.
 
