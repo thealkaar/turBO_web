@@ -29,6 +29,11 @@ export const api = {
   health: () => request('/api/health'),
   login: (passcode) => request('/api/auth/login', { method: 'POST', body: JSON.stringify({ passcode }) }),
   setup: (data) => request('/api/auth/setup', { method: 'POST', body: JSON.stringify(data) }),
+  changePasscode: (currentPasscode, newPasscode) =>
+    request('/api/auth/change-passcode', {
+      method: 'POST',
+      body: JSON.stringify({ currentPasscode, newPasscode }),
+    }),
   me: () => request('/api/auth/me'),
   profile: () => request('/api/profile'),
   dashboard: () => request('/api/dashboard'),

@@ -14,7 +14,6 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { mobileApi } from '../api';
-import { useKeyboardHeight } from '../hooks/useKeyboardHeight';
 
 const MODES = [
   { id: 'task', label: 'Task', module: 'task', subtype: 'task' },
@@ -39,7 +38,6 @@ export function QuickCaptureModal({ visible, theme, onClose, onSaved }) {
   const [photos, setPhotos] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const keyboardHeight = useKeyboardHeight();
 
   function addPhotoUrl() {
     const cleaned = photoUrl.trim();
@@ -96,14 +94,16 @@ export function QuickCaptureModal({ visible, theme, onClose, onSaved }) {
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={[
-          styles.backdrop,
-          Platform.OS === 'android' && keyboardHeight > 0 && { paddingTop: 32, paddingBottom: 12 },
-        ]}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.backdrop}
       >
         <View style={[styles.sheet, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
+            automaticallyAdjustKeyboardInsets
+            showsVerticalScrollIndicator={false}
+          >
           <View style={styles.header}>
             <View style={styles.headerTitle}>
               <Ionicons name="sparkles" size={18} color={theme.accent} />

@@ -133,7 +133,12 @@ export function AssistantScreen({ theme }) {
 export function SettingsScreen({ theme, onServerChanged }) {
   const [serverUrlInput, setServerUrlInput] = useState('');
   const [pin, setPin] = useState('');
+  const [currentPasscode, setCurrentPasscode] = useState('');
+  const [newPasscode, setNewPasscode] = useState('');
+  const [confirmPasscode, setConfirmPasscode] = useState('');
   const [status, setStatus] = useState('');
+  const [passcodeStatus, setPasscodeStatus] = useState('');
+  const [changingPasscode, setChangingPasscode] = useState(false);
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
@@ -153,6 +158,27 @@ export function SettingsScreen({ theme, onServerChanged }) {
       setStatus('Vault PIN updated.');
     } catch (err) {
       setStatus(err.message);
+    }
+  }
+
+  async function changePasscode() {
+    setPasscodeStatus('');
+    if (newPasscode !== confirmPasscode) {
+      setPasscodeStatus('New passcodes do not match.');
+      return;
+    }
+
+    setChangingPasscode(true);
+    try {
+      await mobileApi.changePasscode(currentPasscode, newPasscode);
+      setCurrentPasscode('');
+      setNewPasscode('');
+      setConfirmPasscode('');
+      setPasscodeStatus('Passcode changed successfully.');
+    } catch (err) {
+      setPasscodeStatus(err.message);
+    } finally {
+      setChangingPasscode(false);
     }
   }
 
@@ -181,9 +207,55 @@ export function SettingsScreen({ theme, onServerChanged }) {
       contentContainerStyle={styles.container}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="interactive"
+      automaticallyAdjustKeyboardInsets
     >
       <Text style={[styles.heading, { color: theme.text }]}>Settings & Privacy</Text>
-      <Text style={[styles.sub, { color: theme.muted }]}>Connect to your Alkaar server & manage Vault PIN.</Text>
+      <Text style={[styles.sub, { color: theme.muted }]}>Manage your passcode, connect to your Alkaar server, and manage Vault PIN.</Text>
+
+      <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <Text style={[styles.cardTitle, { color: theme.text }]}>Change App Passcode</Text>
+        <TextInput
+          value={currentPasscode}
+          onChangeText={setCurrentPasscode}
+          placeholder="Current passcode"
+          placeholderTextColor={theme.muted}
+          secureTextEntry
+          autoComplete="current-password"
+          returnKeyType="next"
+          style={[styles.input, { color: theme.text, borderColor: theme.border }]}
+        />
+        <TextInput
+          value={newPasscode}
+          onChangeText={setNewPasscode}
+          placeholder="New passcode (min 4 characters)"
+          placeholderTextColor={theme.muted}
+          secureTextEntry
+          autoComplete="new-password"
+          returnKeyType="next"
+          style={[styles.input, { color: theme.text, borderColor: theme.border }]}
+        />
+        <TextInput
+          value={confirmPasscode}
+          onChangeText={setConfirmPasscode}
+          placeholder="Confirm new passcode"
+          placeholderTextColor={theme.muted}
+          secureTextEntry
+          autoComplete="new-password"
+          returnKeyType="done"
+          onSubmitEditing={changePasscode}
+          style={[styles.input, { color: theme.text, borderColor: theme.border }]}
+        />
+        <TouchableOpacity
+          onPress={changePasscode}
+          disabled={changingPasscode || !currentPasscode || newPasscode.length < 4 || !confirmPasscode}
+          style={[styles.btn, { backgroundColor: theme.accent, opacity: changingPasscode ? 0.6 : 1 }]}
+        >
+          <Text style={{ color: '#111', fontWeight: '700', fontSize: 13 }}>
+            {changingPasscode ? 'Changing...' : 'Change Passcode'}
+          </Text>
+        </TouchableOpacity>
+        {passcodeStatus ? <Text accessibilityRole="alert" style={{ color: theme.accent, fontSize: 13, marginTop: 10 }}>{passcodeStatus}</Text> : null}
+      </View>
 
       <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <Text style={[styles.cardTitle, { color: theme.text }]}>Backend Server URL</Text>

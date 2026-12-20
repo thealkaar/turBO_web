@@ -41,6 +41,7 @@ export function HabitsScreen({ theme }) {
       contentContainerStyle={styles.container}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="interactive"
+      automaticallyAdjustKeyboardInsets
     >
       <Text style={[styles.heading, { color: theme.text }]}>Habits & Routines</Text>
       <Text style={[styles.sub, { color: theme.muted }]}>Daily discipline, streaks, and routines.</Text>

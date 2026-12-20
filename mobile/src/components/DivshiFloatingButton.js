@@ -194,11 +194,8 @@ export function DivshiFloatingButton({ theme, hideFab = false, onNavigate, onRef
         }}
       >
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={[
-            styles.backdrop,
-            Platform.OS === 'android' && keyboardHeight > 0 && { paddingTop: 40, paddingBottom: 12 },
-          ]}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.backdrop}
         >
           <View
             style={[
@@ -287,6 +284,7 @@ export function DivshiFloatingButton({ theme, hideFab = false, onNavigate, onRef
               style={styles.messages}
               contentContainerStyle={{ paddingBottom: 10 }}
               keyboardShouldPersistTaps="handled"
+              automaticallyAdjustKeyboardInsets
               onContentSizeChange={() => scrollRef.current?.scrollToEnd?.({ animated: true })}
             >
               {messages.map((m, i) => (

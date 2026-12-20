@@ -10,7 +10,22 @@ class AlkaarWidgetModule(private val reactContext: ReactApplicationContext) :
     override fun getName(): String = "AlkaarWidgetModule"
 
     @ReactMethod
-    fun updateWidget(tasksCount: Int, habitsCount: Int, streakCount: Int) {
-        AlkaarWidgetProvider().updateWidgetData(reactContext, tasksCount, habitsCount, streakCount)
+    fun updateWidget(
+        tasksCount: Int,
+        habitsCount: Int,
+        streakCount: Int,
+        tasksJson: String,
+        serverUrl: String,
+        token: String
+    ) {
+        AlkaarWidgetProvider().updateWidgetData(
+            reactContext,
+            tasksCount,
+            habitsCount,
+            streakCount,
+            tasksJson,
+            serverUrl,
+            token
+        )
     }
 }

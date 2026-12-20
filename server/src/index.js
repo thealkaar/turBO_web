@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { createStore } from './db/store.js';
 import { createToken, authMiddleware } from './utils/auth.js';
 import { hashSecret, verifySecret } from './utils/crypto.js';
+import { createPasscodeChangeHash, PasscodeChangeError } from './utils/passcode.js';
 import { askDivshi } from './utils/divshi.js';
 import { runDivshiCommand } from './utils/divshiCommands.js';
 import { getAiConfig } from './utils/aiConfig.js';
@@ -100,8 +101,25 @@ function protectedRoute(handler) {
   };
 }
 
+app.post('/api/auth/change-passcode', authMiddleware, authRateLimit, protectedRoute(async (req, res) => {
+  const { currentPasscode, newPasscode } = req.body || {};
+  const profile = await store.getProfile();
+  let passcodeHash;
+  try {
+    passcodeHash = createPasscodeChangeHash(currentPasscode, newPasscode, profile.passcodeHash);
+  } catch (err) {
+    if (err instanceof PasscodeChangeError) {
+      return res.status(err.statusCode).json({ error: err.message });
+    }
+    throw err;
+  }
+  await store.updateProfile({ passcodeHash });
+  res.json({ ok: true });
+}));
+
 app.get('/api/profile', authMiddleware, protectedRoute(async (_req, res) => {
-  const { passcodeHash: _hidden, ...safeProfile } = await store.getProfile();
+  const safeProfile = await store.getProfile();
+  delete safeProfile.passcodeHash;
   res.json(safeProfile);
 }));
 

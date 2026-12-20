@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_name">Alkaar Life OS</string>
-    <string name="widget_description">View your daily tasks, habits, and streak at a glance</string>
+    <string name="widget_description">View and check off your daily tasks, habits, and streak</string>
     <string name="widget_configure_title">Alkaar Widget Settings</string>
     <string name="widget_configure_message">Configure your Alkaar widget</string>
 </resources>

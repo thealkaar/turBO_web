@@ -1,11 +1,7 @@
 # Android Widget Setup for Alkaar
 
 ## Overview
-This adds a home screen widget for the Alkaar Life OS app that displays:
-- Task count (incomplete tasks)
-- Habit count
-- Current streak
-- Quick Capture button
+This adds a home screen widget for the Alkaar Life OS app that displays up to four tasks, open task/habit/streak counts, and a Quick Capture button.
 
 ## Installation
 
@@ -27,7 +23,7 @@ npx expo run:android
 ```
 Or for a production build:
 ```bash
-npx expo build:android
+npx eas-cli@latest build --platform android --profile preview
 ```
 
 ## Widget Features
@@ -35,39 +31,31 @@ npx expo build:android
 ### Display
 - **Title**: "Alkaar" with brand color
 - **Subtitle**: "Your private digital universe"
-- **Three stat columns**: Tasks, Habits, Streak
+- **Task list**: Up to four tasks, including completed tasks that can be unchecked again
+- **Stats**: Open task, habit, and streak counts
 - **Quick Capture button**: Opens the app to quick capture modal
 
 ### Interactions
 - **Tap title/subtitle**: Refreshes widget data
+- **Tap a task checkbox**: Updates completion through the authenticated task API. Failed requests keep the last confirmed state.
 - **Tap Quick Capture**: Opens app to Quick Capture modal
 - **Long press**: Widget configuration (server URL)
 
 ### Data Updates
+- Widget data refreshes when the app dashboard is loaded
+- Task toggles run in the background without opening the app
 - Widget updates automatically every 30 minutes (configurable)
-- Data refreshes when app is opened
 - Manual refresh by tapping widget title
 
 ## Configuration
 
-### Widget Info (`res/xml/alkaar_widget_info.xml`)
-```xml
-<appwidget-provider
-    android:minWidth="40dp"
-    android:minHeight="40dp"
-    android:targetCellWidth="2"
-    android:targetCellHeight="2"
-    android:updatePeriodMillis="1800000"  <!-- 30 minutes -->
-    android:initialLayout="@layout/alkaar_widget_layout"
-    android:resizeMode="horizontal|vertical"
-    android:widgetCategory="home_screen" />
-```
+The widget occupies a larger, resizable home-screen area to display all four task rows.
 
 ### Layout (`res/layout/alkaar_widget_layout.xml`)
 Customizable LinearLayout with:
 - Dark theme background (#1A1A1A)
 - Gold accent (#E2A856) for branding
-- Three stat columns
+- Four task rows with checkboxes
 - Material Design button
 
 ## Development Build Required
@@ -81,10 +69,9 @@ Customizable LinearLayout with:
    - Manual refresh (tap widget title)
    - System updates (every 30 min)
 
-### To Enable Real-time Updates:
+### To Enable Widget Updates:
 1. Create a development build: `npx expo run:android`
-2. Add a native module `AlkaarWidgetModule` that calls `AlkaarWidgetProvider.updateWidgetData()`
-3. The React Native `updateWidgetData` function will then work automatically
+2. The config plugin installs `AlkaarWidgetModule`; the app syncs tasks and its server URL/auth token to app-private widget preferences when loading the dashboard.
 
 The regular app can run in Expo Go, but Expo Go does not include this project's custom Android widget code. Use `npx expo start` and scan its QR code to run the app in Expo Go; use `npx expo run:android` when testing native widget functionality.
 
@@ -105,12 +92,12 @@ mobile/
 │               │   │   ├── alkaar_widget_layout.xml  # Widget UI
 │               │   │   └── alkaar_widget_configure.xml  # Config UI
 │               │   ├── drawable/widget_background.xml  # Background shape
-│               │   └── values/strings.xml            # String resources
+│               │   └── values/alkaar_widget_strings.xml # Widget string resources
 ├── app.json                          # Updated with plugin
-├── package.json                      # Added expo-intent-launcher
+├── package.json
 ├── src/
-│   ├── api.js                        # Added updateWidgetData()
-│   └── App.js                        # Handles quick capture intent
+│   ├── api.js                        # Syncs task data with the native widget
+│   └── App.js                        # Loads dashboard and widget data
 └── WIDGET_SETUP.md                   # This file
 ```
 

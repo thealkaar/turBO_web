@@ -202,6 +202,11 @@ export function PrivacyExportPage() {
   const [status, setStatus] = useState('');
   const [hasPin, setHasPin] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [currentPasscode, setCurrentPasscode] = useState('');
+  const [newPasscode, setNewPasscode] = useState('');
+  const [confirmPasscode, setConfirmPasscode] = useState('');
+  const [passcodeStatus, setPasscodeStatus] = useState('');
+  const [changingPasscode, setChangingPasscode] = useState(false);
 
   useEffect(() => {
     api.profile().then((p) => setHasPin(p.hasVaultPin));
@@ -216,6 +221,28 @@ export function PrivacyExportPage() {
       setStatus('Vault PIN updated. Private entries use AES-256-GCM encryption.');
     } catch (err) {
       setStatus(err.message);
+    }
+  }
+
+  async function handleChangePasscode(e) {
+    e.preventDefault();
+    setPasscodeStatus('');
+    if (newPasscode !== confirmPasscode) {
+      setPasscodeStatus('New passcodes do not match.');
+      return;
+    }
+
+    setChangingPasscode(true);
+    try {
+      await api.changePasscode(currentPasscode, newPasscode);
+      setCurrentPasscode('');
+      setNewPasscode('');
+      setConfirmPasscode('');
+      setPasscodeStatus('Passcode changed successfully.');
+    } catch (err) {
+      setPasscodeStatus(err.message);
+    } finally {
+      setChangingPasscode(false);
     }
   }
 
@@ -249,6 +276,59 @@ export function PrivacyExportPage() {
           Your life data belongs to you. Lock sensitive entries and export anytime.
         </p>
       </header>
+
+      <section
+        className="rounded-2xl border p-5"
+        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+      >
+        <h2 className="text-sm font-semibold">Change App Passcode</h2>
+        <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
+          Enter your current passcode and choose a new one (at least 4 characters).
+        </p>
+        <form onSubmit={handleChangePasscode} className="mt-4 space-y-3">
+          <input
+            type="password"
+            autoComplete="current-password"
+            value={currentPasscode}
+            onChange={(e) => setCurrentPasscode(e.target.value)}
+            placeholder="Current passcode"
+            className="w-full rounded-xl border bg-transparent px-3.5 py-2 text-sm outline-none"
+            style={{ borderColor: 'var(--border)' }}
+            required
+          />
+          <input
+            type="password"
+            autoComplete="new-password"
+            value={newPasscode}
+            onChange={(e) => setNewPasscode(e.target.value)}
+            placeholder="New passcode (min 4 characters)"
+            className="w-full rounded-xl border bg-transparent px-3.5 py-2 text-sm outline-none"
+            style={{ borderColor: 'var(--border)' }}
+            minLength={4}
+            required
+          />
+          <input
+            type="password"
+            autoComplete="new-password"
+            value={confirmPasscode}
+            onChange={(e) => setConfirmPasscode(e.target.value)}
+            placeholder="Confirm new passcode"
+            className="w-full rounded-xl border bg-transparent px-3.5 py-2 text-sm outline-none"
+            style={{ borderColor: 'var(--border)' }}
+            minLength={4}
+            required
+          />
+          <button
+            type="submit"
+            disabled={changingPasscode}
+            className="rounded-xl px-4 py-2 text-xs font-semibold text-black disabled:opacity-50"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            {changingPasscode ? 'Changing...' : 'Change Passcode'}
+          </button>
+        </form>
+        {passcodeStatus && <p role="status" className="mt-2 text-xs" style={{ color: 'var(--accent)' }}>{passcodeStatus}</p>}
+      </section>
 
       <section
         className="rounded-2xl border p-5"

@@ -77,6 +77,36 @@ describe('api client', () => {
     expect(localStorage.getItem('alkaar_token')).toBe('new-jwt-token');
   });
 
+  it('should submit current and new passcodes to the authenticated change endpoint', async () => {
+    localStorage.setItem('alkaar_token', 'test-token');
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ ok: true }),
+    });
+
+    await api.changePasscode('old-passcode', 'new-passcode');
+
+    expect(mockFetch).toHaveBeenCalledWith('/api/auth/change-passcode', expect.objectContaining({
+      method: 'POST',
+      headers: expect.objectContaining({ Authorization: 'Bearer test-token' }),
+      body: JSON.stringify({ currentPasscode: 'old-passcode', newPasscode: 'new-passcode' }),
+    }));
+  });
+
+  it('should preserve the session when the current passcode is incorrect', async () => {
+    localStorage.setItem('alkaar_token', 'test-token');
+    mockFetch.mockResolvedValue({
+      ok: false,
+      status: 403,
+      json: async () => ({ error: 'Current passcode is incorrect.' }),
+    });
+
+    await expect(api.changePasscode('wrong-passcode', 'new-passcode'))
+      .rejects.toThrow('Current passcode is incorrect.');
+
+    expect(localStorage.getItem('alkaar_token')).toBe('test-token');
+  });
+
   it('should clear token on logout', () => {
     localStorage.setItem('alkaar_token', 'some-token');
     api.clearToken();

@@ -39,12 +39,12 @@ class AlkaarWidgetConfigureActivity : Activity() {
         val saveButton = findViewById<Button>(R.id.configure_save_btn)
 
         val prefs = getSharedPreferences(AlkaarWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE)
-        serverUrlEdit.setText(prefs.getString("server_url", "http://10.0.2.2:4000"))
+        serverUrlEdit.setText(prefs.getString(AlkaarWidgetProvider.KEY_SERVER_URL, "http://10.0.2.2:4000"))
 
         saveButton.setOnClickListener {
             val serverUrl = serverUrlEdit.text.toString().trim()
             if (serverUrl.isNotEmpty()) {
-                prefs.edit().putString("server_url", serverUrl).apply()
+                prefs.edit().putString(AlkaarWidgetProvider.KEY_SERVER_URL, serverUrl.trimEnd('/')).apply()
 
                 // Render the widget immediately after configuration completes.
                 val appWidgetManager = AppWidgetManager.getInstance(this)

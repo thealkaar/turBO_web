@@ -11,14 +11,13 @@ import {
   StyleSheet,
   Platform,
   KeyboardAvoidingView,
-  AppState,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import splashImage from './assets/splash.png';
 import { DARK_THEME, LIGHT_THEME } from './src/theme';
-import { mobileApi, updateWidgetData } from './src/api';
+import { mobileApi, updateWidgetData, clearWidgetData } from './src/api';
 import { useKeyboardHeight } from './src/hooks/useKeyboardHeight';
 import { DashboardScreen } from './src/screens/DashboardScreen';
 import { HabitsScreen } from './src/screens/HabitsScreen';
@@ -229,6 +228,7 @@ export default function App() {
 
   async function checkAuth() {
     if (!(await mobileApi.isAuthenticated())) {
+      await clearWidgetData();
       setCheckingAuth(false);
       return;
     }
@@ -264,16 +264,6 @@ export default function App() {
     setMoreOpen(false);
   }
 
-  useEffect(() => {
-    if (!authenticated) return undefined;
-    const sub = AppState.addEventListener('change', (nextState) => {
-      if (nextState === 'background') {
-        handleLogout();
-      }
-    });
-    return () => sub.remove();
-  }, [authenticated]);
-
   async function loadDashboard() {
     setRefreshing(true);
     setConnError('');
@@ -284,7 +274,18 @@ export default function App() {
         const tasksCount = data.tasks?.filter(t => !t.completed).length || 0;
         const habitsCount = data.habits?.length || 0;
         const streakCount = data.habits?.reduce((max, h) => Math.max(max, h.streak || 0), 0) || 0;
-        updateWidgetData(tasksCount, habitsCount, streakCount);
+        const widgetTasks = (data.tasks || [])
+          .slice(0, 4)
+          .map((task) => ({
+            id: String(task.id),
+            title: task.title || '',
+            completed: Boolean(task.completed),
+          }));
+        try {
+          await updateWidgetData(tasksCount, habitsCount, streakCount, widgetTasks);
+        } catch (err) {
+          console.warn('Could not update the Alkaar widget:', err);
+        }
       }
     } catch (err) {
       setConnError(err.message);
@@ -356,8 +357,17 @@ export default function App() {
       <StatusBar style={dark ? 'light' : 'dark'} />
 
       {/* Top Bar */}
+      {keyboardHeight === 0 ? (
       <View style={[styles.topBar, { borderBottomColor: theme.border, backgroundColor: theme.surface }]}>
-        <TouchableOpacity onPress={() => setActiveScreen('dashboard')}>
+        <TouchableOpacity
+          onPress={() => setActiveScreen('dashboard')}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+        >
+          <Image
+            source={splashImage}
+            accessibilityLabel="Alkaar"
+            style={{ width: 30, height: 30, borderRadius: 8 }}
+          />
           <Text style={[styles.brand, { color: theme.accent }]}>Alkaar</Text>
         </TouchableOpacity>
 
@@ -385,8 +395,9 @@ export default function App() {
           </TouchableOpacity>
         </View>
       </View>
+      ) : null}
 
-      {connError ? (
+      {connError && keyboardHeight === 0 ? (
         <TouchableOpacity
           onPress={() => setActiveScreen('settings')}
           style={[styles.banner, { backgroundColor: theme.accentSoft, borderBottomColor: theme.border }]}
@@ -399,8 +410,8 @@ export default function App() {
 
       {/* Main Content */}
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1, paddingBottom: Platform.OS === 'android' && keyboardHeight > 0 ? 20 : 0 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1 }}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 60 : 0}
       >
         <View style={{ flex: 1 }}>{renderScreen()}</View>

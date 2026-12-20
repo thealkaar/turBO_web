@@ -14,6 +14,13 @@ function withAndroidWidget(config) {
     }
 
     const application = manifest.manifest.application[0];
+    const permissions = manifest.manifest['uses-permission'] || [];
+    if (!permissions.some((permission) => permission.$?.['android:name'] === 'android.permission.INTERNET')) {
+      manifest.manifest['uses-permission'] = [
+        ...permissions,
+        { $: { 'android:name': 'android.permission.INTERNET' } },
+      ];
+    }
     if (!application.receiver) {
       application.receiver = [];
     }
@@ -52,6 +59,27 @@ function withAndroidWidget(config) {
       Object.assign(existingReceiver, receiverDef);
     } else {
       application.receiver.push(receiverDef);
+    }
+
+    const taskReceiverName = 'com.alkaar.lifeos.widget.AlkaarWidgetTaskReceiver';
+    const existingTaskReceiver = application.receiver.find(
+      (r) => r.$['android:name'] === taskReceiverName
+    );
+    const taskReceiverDef = {
+      $: {
+        'android:name': taskReceiverName,
+        'android:exported': 'false',
+      },
+      'intent-filter': [
+        {
+          action: [{ $: { 'android:name': 'com.alkaar.lifeos.TOGGLE_WIDGET_TASK' } }],
+        },
+      ],
+    };
+    if (existingTaskReceiver) {
+      Object.assign(existingTaskReceiver, taskReceiverDef);
+    } else {
+      application.receiver.push(taskReceiverDef);
     }
 
     if (!application.activity) {

@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { NativeModules, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 
@@ -66,6 +66,7 @@ export async function setToken(token) {
 
 export async function clearToken() {
   await AsyncStorage.removeItem(TOKEN_KEY);
+  await clearWidgetData();
 }
 
 async function request(path, options = {}) {
@@ -86,6 +87,11 @@ export const mobileApi = {
   health: () => request('/api/health'),
   login: (passcode) => request('/api/auth/login', { method: 'POST', body: JSON.stringify({ passcode }) }),
   setup: (data) => request('/api/auth/setup', { method: 'POST', body: JSON.stringify(data) }),
+  changePasscode: (currentPasscode, newPasscode) =>
+    request('/api/auth/change-passcode', {
+      method: 'POST',
+      body: JSON.stringify({ currentPasscode, newPasscode }),
+    }),
   me: () => request('/api/auth/me'),
   profile: () => request('/api/profile'),
   dashboard: () => request('/api/dashboard'),
@@ -127,18 +133,25 @@ export const mobileApi = {
   isAuthenticated: async () => !!(await getToken()),
 };
 
-export async function updateWidgetData(tasksCount, habitsCount, streakCount) {
+export async function updateWidgetData(tasksCount, habitsCount, streakCount, tasks = []) {
   if (Platform.OS !== 'android') return;
 
-  try {
-    const { NativeModules } = require('react-native');
-    if (NativeModules.AlkaarWidgetModule) {
-      NativeModules.AlkaarWidgetModule.updateWidget(tasksCount, habitsCount, streakCount);
-    } else {
-      console.log('Widget data update requested:', { tasksCount, habitsCount, streakCount });
-      console.log('Note: Full widget updates require a development build with native module');
-    }
-  } catch (e) {
-    console.warn('Widget update not available:', e.message);
-  }
+  const widgetModule = NativeModules.AlkaarWidgetModule;
+  if (!widgetModule) return;
+
+  const [serverUrl, token] = await Promise.all([getServerUrl(), getToken()]);
+  widgetModule.updateWidget(
+    tasksCount,
+    habitsCount,
+    streakCount,
+    JSON.stringify(tasks.slice(0, 4)),
+    serverUrl,
+    token || ''
+  );
+}
+
+export async function clearWidgetData() {
+  if (Platform.OS !== 'android') return;
+
+  NativeModules.AlkaarWidgetModule?.updateWidget(0, 0, 0, '[]', '', '');
 }

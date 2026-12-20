@@ -94,6 +94,7 @@ export function ModuleEntriesScreen({ module, theme }) {
       contentContainerStyle={styles.container}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="interactive"
+      automaticallyAdjustKeyboardInsets
     >
       <View style={styles.headerRow}>
         <Text style={[styles.heading, { color: theme.text }]}>{cfg.title}</Text>

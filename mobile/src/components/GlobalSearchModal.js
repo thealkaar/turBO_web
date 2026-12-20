@@ -12,12 +12,10 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { mobileApi } from '../api';
-import { useKeyboardHeight } from '../hooks/useKeyboardHeight';
 
 export function GlobalSearchModal({ visible, theme, onClose, onNavigate }) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState({ entries: [], tasks: [], habits: [] });
-  const keyboardHeight = useKeyboardHeight();
 
   useEffect(() => {
     if (!visible || !query.trim()) {
@@ -37,11 +35,8 @@ export function GlobalSearchModal({ visible, theme, onClose, onNavigate }) {
   return (
     <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={[
-          styles.backdrop,
-          Platform.OS === 'android' && keyboardHeight > 0 && { paddingBottom: 16 },
-        ]}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.backdrop}
       >
         <View style={[styles.container, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={[styles.searchRow, { borderBottomColor: theme.border }]}>
@@ -59,7 +54,11 @@ export function GlobalSearchModal({ visible, theme, onClose, onNavigate }) {
             </TouchableOpacity>
           </View>
 
-          <ScrollView style={styles.results} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            style={styles.results}
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
+          >
             {results.entries.map((e) => (
               <TouchableOpacity
                 key={e.id}

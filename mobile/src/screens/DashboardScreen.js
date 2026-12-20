@@ -61,6 +61,7 @@ export function DashboardScreen({ data, theme, onRefresh, onNavigate, refreshing
       contentContainerStyle={styles.container}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="interactive"
+      automaticallyAdjustKeyboardInsets
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />}
     >
       <Text style={[styles.dateLabel, { color: theme.accent }]}>{todayStr.toUpperCase()}</Text>
